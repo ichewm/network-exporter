@@ -15,7 +15,7 @@ const root = path.resolve(__dirname, "..", "extension");
 const sharedSource = fs.readFileSync(path.join(root, "shared.js"), "utf8");
 const panelSource = require("./panel-source");
 
-const CANONICAL = ["method", "url", "requestBody", "statusCode", "responseBody", "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time", "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"];
+const CANONICAL = ["method", "url", "requestBody", "requestHeaders", "statusCode", "responseBody", "responseHeaders", "statusText", "mimeType", "type", "size", "time", "initiator", "name", "startedDateTime", "httpVersion", "timings"];
 const DEFAULT_CHECKED = ["method", "url", "requestBody", "statusCode", "responseBody"];
 
 class MockStorage {
@@ -228,13 +228,13 @@ assert.strictEqual(storageA.getItem("networkExporter.settings.v1"), null, "no wr
 
 (async () => {
 // ===== 2. Move button: single step + immediate persistence =====
-// requestHeaders starts unchecked right after responseBody.
+// requestHeaders starts unchecked right after requestBody.
 sessionA.elements.get("fieldList").listeners.click({
   target: { closest: () => fakeMoveButton("requestHeaders", "up") }
 });
 assert.deepStrictEqual(
   host(logicA.state.fieldOrder.slice(0, 6)),
-  ["method", "url", "requestBody", "statusCode", "requestHeaders", "responseBody"],
+  ["method", "url", "requestHeaders", "requestBody", "statusCode", "responseBody"],
   "requestHeaders moved one step up in the UI order"
 );
 // Unchecked fields never appear in exportFields — moving one must not change
@@ -245,18 +245,16 @@ assert.deepStrictEqual(readSettings(storageA).exportFields, DEFAULT_CHECKED,
 // ===== 3. Boundary: no-op writes nothing =====
 let before = snapshotSettings(storageA);
 assert.strictEqual(logicA.moveFieldBy("method", -1), false, "first field cannot move up");
-assert.strictEqual(logicA.moveFieldBy("curlRequest", 1), false, "last field cannot move down");
-sessionA.elements.get("fieldList").listeners.click({
-  target: { closest: () => fakeMoveButton("method", "up", true) }
-});
+assert.strictEqual(logicA.moveFieldBy("timings", 1), false);
+assert.strictEqual(logicA.moveFieldBy("statusCode", -1), false, "cannot move across group boundaries");
 assert.strictEqual(snapshotSettings(storageA), before, "boundary clicks never write storage");
-// clamp semantics
-assert.strictEqual(logicA.moveFieldTo("curlRequest", -99), true);
-assert.strictEqual(logicA.state.fieldOrder[0], "curlRequest", "target index clamped to 0");
-assert.strictEqual(logicA.moveFieldTo("curlRequest", 999) === false || logicA.state.fieldOrder.at(-1) === "curlRequest", true);
+assert.strictEqual(logicA.moveFieldTo("timings", -99), true);
+assert.strictEqual(logicA.state.fieldOrder[9], "timings", "clamped to first metadata field");
+assert.strictEqual(logicA.moveFieldTo("timings", 999), true);
+assert.strictEqual(logicA.state.fieldOrder.at(-1), "timings");
 
 // ===== 4. Checked order drives export: JSON keys + Markdown sections =====
-// Check requestHeaders, then move it in front of crequestHeadersRequest.
+// Check requestHeaders, then move it in front of method.
 const requestHeadersInput = sessionA.fieldInputs.find((input) => input.dataset.field === "requestHeaders");
 requestHeadersInput.checked = true;
 sessionA.elements.get("fieldList").listeners.change({
@@ -285,8 +283,8 @@ sessionA.elements.get("copyJson").listeners.click();
 await new Promise((resolve) => setTimeout(resolve, 0));
 assert.strictEqual(copiedJson.length, 1);
 assert.deepStrictEqual(
-  Object.keys(JSON.parse(copiedJson[0])[0]),
-  ["requestHeaders", ...DEFAULT_CHECKED],
+  Object.keys(JSON.parse(copiedJson[0])[0].request),
+  ["headers", "method", "url", "body"],
   "JSON keys exported in the user's field order"
 );
 
@@ -300,7 +298,7 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 const headings = copiedMarkdown[0].split("\n").filter((line) => line.startsWith("### "));
 assert.deepStrictEqual(
   headings,
-  ["requestHeaders", ...DEFAULT_CHECKED].map((field) => "### " + field),
+  ["### Request", "### Response"],
   "Markdown sections exported in the user's field order"
 );
 
@@ -347,60 +345,46 @@ assert.ok(!("dragover" in fieldListC.listeners), "no dragover listener");
 assert.ok(!("drop" in fieldListC.listeners), "no drop listener");
 assert.ok(!("dragend" in fieldListC.listeners), "no dragend listener");
 
-// Fresh install: default checked fields numbered 1-5, unchecked unnumbered.
-assert.deepStrictEqual(
-  host(logicC.getOrderBadges()).map((badge) => [badge.field, badge.ordinal]),
-  CANONICAL.map((field, index) => [field, index < DEFAULT_CHECKED.length ? index + 1 : 0]),
-  "badges number checked fields in export order"
-);
+// Group selection changes only fields in the chosen section.
+fieldListC.listeners.change({target: {dataset: {selectGroup: "metadata"}, checked: true}});
+assert.deepStrictEqual(readSettings(storageC).exportFields, [...DEFAULT_CHECKED, ...CANONICAL.slice(9)]);
+fieldListC.listeners.change({target: {dataset: {selectGroup: "metadata"}, checked: false}});
+assert.deepStrictEqual(readSettings(storageC).exportFields, DEFAULT_CHECKED);
 
-// Reordering renumbers: move unchecked responseHeaders to front, then check it
-// → it becomes #1 and the rest shift.
+// Numbering restarts within each group and follows within-group reordering.
 logicC.moveFieldTo("responseHeaders", 0);
-const responseHeadersInput = sessionC.fieldInputs.find((input) => input.dataset.field === "responseHeaders");
-responseHeadersInput.checked = true;
+sessionC.fieldInputs.find(input => input.dataset.field === "responseHeaders").checked = true;
 fieldListC.listeners.change({ target: { dataset: { field: "responseHeaders" } } });
-assert.deepStrictEqual(
-  host(logicC.getOrderBadges()).map((badge) => [badge.field, badge.ordinal]).slice(0, 6),
-  [["responseHeaders", 1], ["method", 2], ["url", 3], ["requestBody", 4], ["statusCode", 5], ["responseBody", 6]],
-  "badges renumber after a move plus a new selection"
-);
-assert.deepStrictEqual(readSettings(storageC).exportFields,
-  ["responseHeaders", ...DEFAULT_CHECKED],
-  "persistence matches the badge order");
-
-// Unchecking compacts the numbers again.
-const statusCodeInput = sessionC.fieldInputs.find((input) => input.dataset.field === "statusCode");
-statusCodeInput.checked = false;
+assert.deepStrictEqual(host(logicC.getOrderBadges()).slice(4, 7).map(b => [b.field, b.ordinal]),
+  [["responseHeaders", 1], ["statusCode", 2], ["responseBody", 3]]);
+sessionC.fieldInputs.find(input => input.dataset.field === "statusCode").checked = false;
 fieldListC.listeners.change({ target: { dataset: { field: "statusCode" } } });
-assert.deepStrictEqual(
-  host(logicC.getOrderBadges()).map((badge) => [badge.field, badge.ordinal]).slice(0, 6),
-  [["responseHeaders", 1], ["method", 2], ["url", 3], ["requestBody", 4], ["statusCode", 0], ["responseBody", 5]],
-  "unchecking compacts the ordinals"
-);
+assert.deepStrictEqual(host(logicC.getOrderBadges()).slice(4, 7).map(b => b.ordinal), [1, 0, 2]);
+assert.deepStrictEqual(readSettings(storageC).exportFields,
+  ["method", "url", "requestBody", "responseHeaders", "responseBody"]);
 
 // ===== 8. Preset badge rendering on the DOM chips (Full/Defaults) =====
 const storageD = new MockStorage();
 const sessionD = makePanelVm(storageD);
 const logicD = sessionD.context.NetworkExporterInternals;
 
-// Fresh install: default fields numbered 1-5, unchecked dimmed and unnumbered.
+// Fresh install: default fields numbered per group, unchecked dimmed and unnumbered.
 const badgeText = () => sessionD.chips.map((chip) => chip.badge.textContent);
 const dimmed = () => sessionD.chips.filter((chip) => chip.classList.contains("unchecked")).map((chip) => chip.dataset.fieldName);
-assert.deepStrictEqual(badgeText(), CANONICAL.map((f, i) => i < DEFAULT_CHECKED.length ? String(i+1) : ""));
-assert.deepStrictEqual(dimmed(), CANONICAL.slice(DEFAULT_CHECKED.length));
+assert.deepStrictEqual(badgeText(), ["1", "2", "3", "", "1", "2", ...Array(11).fill("")]);
+assert.deepStrictEqual(dimmed(), CANONICAL.filter(f => !DEFAULT_CHECKED.includes(f)));
 
 // Full: every pill numbered, nothing dimmed — regression for the bug where
 // programmatic checked changes skipped renderOrderBadges and left pills gray.
 sessionD.elements.get("selectFullFields").listeners.click();
-assert.deepStrictEqual(badgeText(), CANONICAL.map((f, i) => String(i+1)),
+assert.deepStrictEqual(badgeText(), [1,2,3,4,1,2,3,4,5,1,2,3,4,5,6,7,8].map(String),
   "Full numbers every pill");
 assert.deepStrictEqual(dimmed(), [], "Full clears all dimming");
 
-// Defaults: back to 1-5, the rest dimmed again.
+// Defaults: back to per group, the rest dimmed again.
 sessionD.elements.get("selectDefaults").listeners.click();
-assert.deepStrictEqual(badgeText(), CANONICAL.map((f, i) => i < DEFAULT_CHECKED.length ? String(i+1) : ""));
-assert.deepStrictEqual(dimmed(), CANONICAL.slice(DEFAULT_CHECKED.length));
+assert.deepStrictEqual(badgeText(), ["1", "2", "3", "", "1", "2", ...Array(11).fill("")]);
+assert.deepStrictEqual(dimmed(), CANONICAL.filter(f => !DEFAULT_CHECKED.includes(f)));
 
 // ===== 9. All inputs stay addressable regardless of order =====
 assert.strictEqual(logicC.getFieldInputs().length, CANONICAL.length);

@@ -117,7 +117,7 @@ class MockElement {
   }
 }
 
-const ALL_FIELD_NAMES = ["method", "url", "requestBody", "statusCode", "responseBody", "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time", "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"];
+const ALL_FIELD_NAMES = ["method", "url", "requestBody", "requestHeaders", "statusCode", "responseBody", "responseHeaders", "statusText", "mimeType", "type", "size", "time", "initiator", "name", "startedDateTime", "httpVersion", "timings"];
 const DEFAULT_FIELDS = ["method", "url", "requestBody", "statusCode", "responseBody"];
 
 const ids = [
@@ -127,7 +127,7 @@ const ids = [
   "selectedCount", "selectAll", "detailTabs", "detailName", "detailUrl",
   "detailContent", "exportPane", "toggleExportPane", "selectDefaults",
   "selectFullFields", "includeSensitiveHeaders", "truncateLargeBodies",
-  "fieldList", "copyJson", "copyMarkdown", "statusMessage"
+  "fieldList", "packTables", "copyJson", "copyMarkdown", "statusMessage"
 ];
 
 function makePanelVm(storage) {
@@ -295,7 +295,7 @@ assert.strictEqual(saved.statusFilter, "4");
 assert.strictEqual(saved.activeType, "fetch-xhr");
 assert.strictEqual(saved.isExportCollapsed, true);
 assert.strictEqual(saved.truncateLargeBodies, false);
-assert.deepStrictEqual(saved.exportFields, ["method", "url", "requestBody", "responseBody", "requestHeaders"]);
+assert.deepStrictEqual(saved.exportFields, ["method", "url", "requestBody", "requestHeaders", "responseBody"]);
 assert.ok(!("includeSensitiveHeaders" in saved), "sensitive-headers toggle must never be persisted");
 assert.ok(!JSON.stringify(saved).includes("isRecording"), "recording state must never be persisted");
 assert.ok(!JSON.stringify(saved).includes("selectedIds"), "selection must never be persisted");
@@ -319,7 +319,7 @@ assert.ok(sessionB.elements.get("exportPane").classList.contains("collapsed"));
 assert.strictEqual(sessionB.elements.get("truncateLargeBodies").checked, false);
 assert.deepStrictEqual(
   sessionB.fieldInputs.filter((input) => input.checked).map((input) => input.dataset.field),
-  ["method", "url", "requestBody", "responseBody", "requestHeaders"],
+  ["method", "url", "requestBody", "requestHeaders", "responseBody"],
   "export field selection restored"
 );
 assert.strictEqual(sessionB.elements.get("includeSensitiveHeaders").checked, false,
@@ -370,6 +370,19 @@ assert.deepStrictEqual(
   DEFAULT_FIELDS,
   "empty-after-sanitizing export fields fall back to defaults"
 );
+
+// Retired and unknown IDs are dropped without losing within-group order.
+const oldStorage = new MockStorage();
+oldStorage.setItem(SETTINGS_KEY, JSON.stringify({
+  exportFields: ["curlRequest", "responseBody", "url", "method", "statusCode", "time"],
+  packTables: true
+}));
+const old = makePanelVm(oldStorage).context.NetworkExporterInternals;
+assert.deepStrictEqual(Array.from(old.collectPanelSettings().exportFields),
+  ["url", "method", "responseBody", "statusCode", "time"]);
+assert.equal(old.collectPanelSettings().packTables, true);
+old.savePanelSettings();
+assert.ok(!oldStorage.getItem(SETTINGS_KEY).includes("curlRequest"));
 
 // ===== 5. devtools.js capture store: persist + restore + cross-window sync =====
 const devtoolsStorage = new MockStorage();

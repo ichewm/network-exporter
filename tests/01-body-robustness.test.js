@@ -120,29 +120,15 @@ const hugeReq = {
   responseHeaders: []
 };
 const truncatedExport = logic.buildExportObject(hugeReq, ["responseBody"], { truncateBodies: true });
-assert.ok(truncatedExport.responseBody.length < hugeBody.length);
-assert.ok(truncatedExport.responseBody.includes("[truncated"));
+assert.ok(truncatedExport.response.body.length < hugeBody.length);
+assert.ok(truncatedExport.response.body.includes("[truncated"));
 
 // --- buildExportObject: no truncation when truncateBodies false ---
 const fullExport = logic.buildExportObject(hugeReq, ["responseBody"], { truncateBodies: false });
-assert.strictEqual(fullExport.responseBody, hugeBody);
+assert.strictEqual(fullExport.response.body, hugeBody);
 
-// --- buildCurl: truncates long request body when truncateBodies true ---
-const longBodyReq = { url: "https://x.io", method: "POST", requestHeaders: [], requestBody: "Q".repeat(shared.MAX_EXPORT_BODY_BYTES + 1000) };
-const curlTrunc = logic.buildCurl(longBodyReq, false, true);
-const curlFull = logic.buildCurl(longBodyReq, false, false);
-assert.ok(curlTrunc.includes("[truncated"));
-assert.ok(curlTrunc.length < curlFull.length, "truncated curl must be shorter than full curl");
-
-// --- shellQuote via buildCurl: single quote in body is escaped ---
-const quoteReq = { url: "https://x.io", method: "POST", requestHeaders: [], requestBody: "it's a test" };
-const curlQuote = logic.buildCurl(quoteReq, false, false);
-assert.ok(curlQuote.includes("it'\\''s a test"));
-
-// --- shellQuote: newline in body is preserved inside quotes (single-quote safe) ---
-const newlineReq = { url: "https://x.io", method: "POST", requestHeaders: [], requestBody: "line1\nline2" };
-const curlNewline = logic.buildCurl(newlineReq, false, false);
-assert.ok(curlNewline.includes("line1\nline2"));
+const limited = logic.buildExportObject({requestBody: hugeBody}, ["requestBody"]);
+assert.ok(limited.request.body.includes("[truncated"));
 
 // --- clampStoredBody: under MAX_STORED_BODY_BYTES passes through ---
 assert.strictEqual(shared.clampStoredBody("small"), "small");
@@ -154,7 +140,7 @@ assert.ok(clamped.length < hugeStored.length);
 assert.ok(clamped.includes("[truncated"));
 
 // --- Markdown escapes backticks (existing) and handles HTML-significant chars safely ---
-const md = logic.toMarkdown([{ responseBody: "<script>alert(1)</script>" }], ["responseBody"]);
+const md = logic.toMarkdown([{ response: { body: "<script>alert(1)</script>" } }]);
 assert.ok(md.includes("<script>alert(1)</script>")); // raw in code fence, which is fine for markdown
 
 console.log("body-robustness-ok");

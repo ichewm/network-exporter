@@ -140,6 +140,19 @@
           </div>
 
           <div id="exportBody" class="export-body">
+            <template id="groupTemplate">
+              <section class="field-group">
+                <div class="group-heading">
+                  <input type="checkbox">
+                  <button type="button">
+                    <span class="group-title"></span>
+                    <span class="group-count"></span>
+                    <span class="collapse-icon" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div class="group-fields"></div>
+              </section>
+            </template>
             <template id="fieldTemplate">
               <div class="field-chip">
                 <label>
@@ -153,6 +166,10 @@
             </template>
             <div id="fieldList" class="field-list" role="group" data-i18n-aria="fields_legend"></div>
             <div class="export-footer">
+              <label class="check-control" data-i18n-title="pack_hint">
+                <input id="packTables" type="checkbox">
+                <span data-i18n="pack_tables"></span>
+              </label>
               <label class="check-control">
                 <input id="truncateLargeBodies" type="checkbox" checked>
                 <span data-i18n="truncate_bodies"></span>

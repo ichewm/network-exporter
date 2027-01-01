@@ -109,7 +109,7 @@ const ids = [
 ];
 
 const elements = new Map(ids.map((id) => [id, new MockElement(id)]));
-const fieldInputs = ["method", "url", "requestBody", "statusCode", "responseBody", "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time", "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"].map((field) => ({
+const fieldInputs = ["method", "url", "requestBody", "requestHeaders", "statusCode", "responseBody", "responseHeaders", "statusText", "mimeType", "type", "size", "time", "initiator", "name", "startedDateTime", "httpVersion", "timings"].map((field) => ({
   checked: ["method", "url", "requestBody", "statusCode", "responseBody"].includes(field),
   dataset: { field }
 }));
@@ -377,17 +377,15 @@ assert.strictEqual(logic.matchesStatusFilter(request), false);
 
 const safeExport = logic.buildExportObject(
   request,
-  ["curlRequest", "requestHeaders", "responseHeaders", "statusCode", "responseBody", "url", "method"],
+  ["requestHeaders", "responseHeaders", "statusCode", "responseBody", "url", "method"],
   { includeSensitive: false }
 );
-assert.strictEqual(safeExport.statusCode, 200);
-assert.strictEqual(safeExport.responseBody, "{\"ok\":true}");
-assert.strictEqual(safeExport.url, "https://example.com/api/token");
-assert.strictEqual(safeExport.method, "POST");
-assert.ok(!safeExport.curlRequest.includes("Authorization"));
-assert.ok(!safeExport.curlRequest.includes("Cookie"));
-assert.deepStrictEqual(Object.keys(safeExport.requestHeaders), ["Content-Type"]);
-assert.deepStrictEqual(Object.keys(safeExport.responseHeaders), ["Content-Type"]);
+assert.strictEqual(safeExport.response.statusCode, 200);
+assert.strictEqual(safeExport.response.body, "{\"ok\":true}");
+assert.strictEqual(safeExport.request.url, "https://example.com/api/token");
+assert.strictEqual(safeExport.request.method, "POST");
+assert.deepStrictEqual(Object.keys(safeExport.request.headers), ["Content-Type"]);
+assert.deepStrictEqual(Object.keys(safeExport.response.headers), ["Content-Type"]);
 
 assert.ok(logic.getDetailText(request, "headers").includes("detail_request_headers"));
 assert.ok(logic.getDetailText(request, "headers").includes("Content-Type: application/json"));
@@ -395,13 +393,11 @@ assert.ok(logic.getDetailText(request, "payload").includes("\"grant\": \"demo\""
 assert.ok(logic.getDetailText(request, "response").includes("\"ok\": true"));
 assert.ok(logic.getDetailText(request, "meta").includes("\"timeMs\": 149"));
 
-const sensitiveExport = logic.buildExportObject(request, ["curlRequest", "requestHeaders", "responseHeaders"], {
+const sensitiveExport = logic.buildExportObject(request, ["requestHeaders", "responseHeaders"], {
   includeSensitive: true
 });
-assert.ok(sensitiveExport.curlRequest.includes("Authorization"));
-assert.ok(sensitiveExport.curlRequest.includes("Cookie"));
-assert.ok("Authorization" in sensitiveExport.requestHeaders);
-assert.ok("Set-Cookie" in sensitiveExport.responseHeaders);
+assert.ok("Authorization" in sensitiveExport.request.headers);
+assert.ok("Set-Cookie" in sensitiveExport.response.headers);
 
 const decoded = logic.maybeDecodeResponseBody({
   responseBody: Buffer.from("hello 中文").toString("base64"),
@@ -409,7 +405,7 @@ const decoded = logic.maybeDecodeResponseBody({
 });
 assert.strictEqual(decoded, "hello 中文");
 
-const markdown = logic.toMarkdown([{ responseBody: "contains ``` fence" }], ["responseBody"]);
+const markdown = logic.toMarkdown([{ response: { body: "contains ``` fence" } }]);
 assert.ok(markdown.includes("````\ncontains ``` fence\n````"));
 
 const devtoolsEntry = {
@@ -555,8 +551,8 @@ assert.strictEqual(context.NetworkExporterShared.getByteLength("\u4e2d"), 3, "UT
 assert.strictEqual(context.NetworkExporterShared.estimateTokens(""), 0);
 assert.strictEqual(context.NetworkExporterShared.estimateTokens("hi"), 1, "short word should be one token");
 assert.ok(
-  context.NetworkExporterShared.estimateTokens("curl 'https://example.com/api/v2/users?page=1") > 4,
-  "a structured curl line should produce several tokens"
+  context.NetworkExporterShared.estimateTokens("GET https://example.com/api/v2/users?page=1") > 4,
+  "a structured request line should produce several tokens"
 );
 assert.ok(
   context.NetworkExporterShared.estimateTokens("short text") <

@@ -99,11 +99,27 @@
   ]);
   const PERSISTED_STATUS_FILTERS = new Set(["", "2", "3", "4", "5", "failed", "errors"]);
   const DEFAULT_EXPORT_FIELDS = Object.freeze(["method", "url", "requestBody", "statusCode", "responseBody"]);
-  const EXPORT_FIELDS = Object.freeze([
-    ...DEFAULT_EXPORT_FIELDS,
-    "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time",
-    "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"
-  ]);
+  // Stable preference IDs map to the public keys inside each group.
+  const EXPORT_GROUPS = Object.freeze({
+    request: { method: "method", url: "url", requestBody: "body", requestHeaders: "headers" },
+    response: {
+      statusCode: "statusCode", responseBody: "body", responseHeaders: "headers",
+      statusText: "statusText", mimeType: "mimeType"
+    },
+    metadata: {
+      type: "type", size: "sizeBytes", time: "timeMs", initiator: "initiator", name: "name",
+      startedDateTime: "startedDateTime", httpVersion: "httpVersion", timings: "timings"
+    }
+  });
+  const EXPORT_FIELDS = Object.freeze(Object.values(EXPORT_GROUPS).flatMap(Object.keys));
+  const FIELD_GROUP = Object.fromEntries(Object.entries(EXPORT_GROUPS).flatMap(
+    ([group, keys]) => Object.keys(keys).map((id) => [id, group])
+  ));
+
+  function groupFields(fields) {
+    return Object.keys(EXPORT_GROUPS).flatMap(group => fields.filter(id => FIELD_GROUP[id] === group));
+  }
+
   const PERSISTED_EXPORT_FIELDS = new Set(EXPORT_FIELDS);
 
   function getPersistedSettingsDefaults() {
@@ -116,6 +132,7 @@
       statusFilter: "",
       isExportCollapsed: false,
       exportFields: DEFAULT_EXPORT_FIELDS.slice(),
+      packTables: false,
       truncateLargeBodies: true
     };
   }
@@ -131,6 +148,7 @@
       "invertFilter",
       "excludeExtensionRequests",
       "isExportCollapsed",
+      "packTables",
       "truncateLargeBodies"
     ]) {
       if (typeof raw[key] === "boolean") {
@@ -160,7 +178,7 @@
         }
       }
       if (exportFields.length) {
-        settings.exportFields = exportFields;
+        settings.exportFields = groupFields(exportFields);
       }
     }
 
@@ -224,8 +242,6 @@
         requestHeaders: normalizeHeaders(request.headers || []),
         responseHeaders: normalizeHeaders(response.headers || []),
         requestBody: clampStoredBody(request.postData?.text ?? formatFormData(request.postData)),
-        hasFormSummary: request.postData?.text == null && Boolean(request.postData?.params?.length)
-          && !request.postData.mimeType?.startsWith("application/x-www-form-urlencoded"),
         responseBody: clampStoredBody(response.content?.text),
         responseEncoding: response.content?.encoding || ""
       };
@@ -404,6 +420,9 @@
     SENSITIVE_HEADER_NAMES,
     DEFAULT_EXPORT_FIELDS,
     EXPORT_FIELDS,
+    EXPORT_GROUPS,
+    FIELD_GROUP,
+    groupFields,
     MAX_EXPORT_BODY_BYTES,
     MAX_STORED_BODY_BYTES,
     PERSISTED_SETTINGS_KEY,

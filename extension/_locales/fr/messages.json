@@ -107,5 +107,13 @@
   "empty_title": {"message": "En attente de requêtes"},
   "empty_hint": {"message": "Rechargez la page ou interagissez avec elle."},
   "empty_filter": {"message": "Aucune requête correspondante"},
-  "detail_query": {"message": "Paramètres de requête"}
+  "detail_query": {"message": "Paramètres de requête"},
+  "group_request": {"message": "Requête"},
+  "group_response": {"message": "Réponse"},
+  "group_metadata": {"message": "Métadonnées"},
+  "select_group": {"message": "Sélectionner le groupe"},
+  "pack_tables": {"message": "Tableaux en colonnes · compact"},
+  "pack_hint": {"message": "Convertir les listes homogènes en colonnes et lignes si le résultat est plus petit."},
+  "body_cut": {"message": "Contenu tronqué"},
+  "byte_savings": {"message": "−$n$ % d’octets vs JSON", "placeholders": {"n": {"content": "$1"}}}
 }

@@ -21,8 +21,7 @@
 
 - 打开 DevTools 后即开始捕获。「保留日志」可跨页面导航保留记录。点请求行查看标头、查询参数、载荷、响应和元数据，勾选复选框决定导出哪些请求。
 - 可按 `method:post`、`status-code:4`、`url:/api/`、`domain:example.com`、`name:users`、`type:fetch` 或 `mime:json` 筛选。改变筛选条件会清空勾选。
-- 用上下箭头调整字段顺序。默认导出方法、URL、请求体、状态码和响应体。升级会保留已有配置，点一次「默认」即可使用新组合。
-- 需要复现请求时可勾选 `curlRequest`。它会重复 URL、标头和载荷，给 AI 分析时一般可以省略。执行命令前请检查内容。
+- 可整组选取、折叠，并用上下箭头调整组内字段顺序。默认导出方法、URL、请求体、状态码和响应体。升级会保留已有配置，点一次「默认」即可使用新组合。
 - 面板配色跟随 DevTools。窗口较窄时从底部展开导出栏。支持中文、英语、法语、德语、日语和韩语。
 
 ## 复制格式
@@ -33,7 +32,23 @@
 | 普通 JSON | 交给脚本处理，正文保留为字符串 | 256 KiB |
 | Markdown | 按字段分段，便于写问题报告 | 256 KiB |
 
-截断时会在正文末尾标记。关闭截断后仍受单段正文 5 MiB 捕获上限约束。二进制响应只显示摘要。Chrome 可能没有保留早期请求的正文。面板上的 token 数是估算值。
+**0.8 版结构变更**　每条记录按下表分组，未勾选的组会省略。使用旧版导出数据的脚本需要更新字段路径。
+
+| 分组 | 可选字段 |
+| --- | --- |
+| 请求 Request | `method`、`url`、`body`、`headers` |
+| 响应 Response | `statusCode`、`body`、`headers`、`statusText`、`mimeType` |
+| 元数据 Metadata | `type`、`sizeBytes`、`timeMs`、`initiator`、`name`、`startedDateTime`、`httpVersion`、`timings` |
+
+例如，勾选耗时后的精简导出如下。
+
+```json
+[{"request":{"method":"GET","url":"https://api.example.com/settings"},"response":{"statusCode":403,"body":{"error":"Access denied"}},"metadata":{"timeMs":42}}]
+```
+
+**数组转表格**　默认关闭，仅作用于精简 JSON。当至少 4 条记录的字段和顺序完全一致时，可用 `{"columns":[...],"rows":[...]}` 只写一次列名。每行按列顺序保存值。同级 `bodyTables` 记录相对正文的 JSON Pointer 路径，例如 `["/items"]` 表示正文的 items 数组，`[""]` 表示整个正文。可能丢失数字精度、覆盖重复键、超出大小上限或无法节省字节时，会保留原结构。
+
+复制后显示相对同字段普通 JSON 的 UTF-8 字节节省比例。[查看 token 测试方式](CONTRIBUTING.md#measure-token-usage)。截断时会在正文末尾标记。关闭截断后仍受单段正文 5 MiB 捕获上限约束。二进制响应只显示摘要。Chrome 可能没有保留早期请求的正文。面板上的 token 数是估算值。
 
 **隐私**　扩展只申请 `clipboardWrite` 权限。请求记录保存在会话内存中，筛选文字和偏好设置保存在本机。敏感标头默认不导出，开启后只在本次会话内有效。分享前仍需检查网址、查询参数、正文和自定义标头。
 

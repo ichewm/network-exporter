@@ -30,16 +30,25 @@ switcher("mode", mode => {
   document.querySelector("#full").href = path;
 });
 switcher("format", format => {
-  const compact = format === "compact";
-  const body = {error: "Access denied", code: "insufficient_role"};
+  const compact = format !== "regular";
+  const table = format === "tables";
+  const projects = Array.from({length: 6}, (_, index) => ({
+    projectId: index + 1, memberCount: index + 8, archived: index === 2
+  }));
+  const body = table ? { columns: Object.keys(projects[0]), rows: projects.map(Object.values) } : projects;
   const row = {
-    method: "GET",
-    url: "https://api.example.com/v1/settings",
-    ...(!compact && {requestBody: ""}),
-    statusCode: 403,
-    responseBody: compact ? body : JSON.stringify(body)
+    request: {
+      method: "GET", url: "https://api.example.com/projects",
+      ...(!compact && {body: ""})
+    },
+    response: {
+      statusCode: 200, body: compact ? body : JSON.stringify(body),
+      ...(table && {bodyTables: [""]})
+    }
   };
   const output = JSON.stringify([row], null, compact ? 0 : 2);
-  document.querySelector("#sampleText").textContent = output;
+  const sample = document.querySelector("#sampleText");
+  sample.textContent = output;
+  sample.scrollTop = 0;
   document.querySelector("#bytes").textContent = new TextEncoder().encode(output).length + " B";
 });

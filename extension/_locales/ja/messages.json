@@ -107,5 +107,13 @@
   "empty_title": {"message": "リクエストを待っています"},
   "empty_hint": {"message": "ページを再読み込みするか、操作してください。"},
   "empty_filter": {"message": "一致するリクエストがありません"},
-  "detail_query": {"message": "クエリ パラメータ"}
+  "detail_query": {"message": "クエリ パラメータ"},
+  "group_request": {"message": "リクエスト"},
+  "group_response": {"message": "レスポンス"},
+  "group_metadata": {"message": "メタデータ"},
+  "select_group": {"message": "グループを選択"},
+  "pack_tables": {"message": "配列を表に変換 · 軽量版のみ"},
+  "pack_hint": {"message": "同じ形式のオブジェクトの配列を、容量が減る場合だけ列と行に変換します。"},
+  "body_cut": {"message": "本文を省略"},
+  "byte_savings": {"message": "JSON 比 $n$% バイト削減", "placeholders": {"n": {"content": "$1"}}}
 }

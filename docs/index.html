@@ -63,7 +63,7 @@
         </article>
         <article>
           <span>03</span><h3 data-zh="选择导出字段">Pick the fields</h3>
-          <p data-zh="用箭头调整字段顺序。需要复现请求时勾选 curlRequest。分享前检查网址、标头和正文中的敏感信息。">Use the arrows to order fields. Select <code>curlRequest</code> for replay. Review URLs, headers and bodies for secrets before sharing.</p>
+          <p data-zh="按请求、响应、元数据分组选择字段，使用箭头调整组内顺序。分享前检查网址、标头和正文中的敏感信息。">Choose fields under Request, Response and Metadata. Use the arrows to reorder each group. Review URLs, headers and bodies before sharing.</p>
         </article>
       </div>
     </section>
@@ -71,12 +71,14 @@
       <div>
         <div class="eyebrow" data-zh="示例输出">EXAMPLE OUTPUT</div>
         <h2 data-zh="为 AI 留出上下文">Save room for context</h2>
-        <p data-zh="精简模式直接嵌入 JSON 对象和数组，去掉空字段与多余空白。普通 JSON 保留正文字符串。">Compact mode embeds JSON objects and arrays directly and skips empty fields and extra spacing. Regular JSON keeps bodies as strings.</p>
+        <p data-zh="精简 JSON 直接嵌入对象和数组，省略空字段和多余空白。试试下方的表格模式，看看相同的 6 条记录只写一次列名能省多少字节。">Compact JSON embeds objects and arrays and skips empty fields and extra spacing. Switch to Tables to see how much space six records save when they share column names.</p>
+        <p data-zh="“数组转表格”默认关闭。开启后，仅在对象字段和顺序一致、转换后体积更小时使用。复制后显示实际字节数和估算 token 数。">Table packing is optional. It requires identical ordered keys and a smaller output. Copy feedback shows measured bytes and estimated tokens.</p>
         <p data-zh="开启截断时，每段正文在精简模式下保留 8 KiB，普通 JSON 和 Markdown 保留 256 KiB。截断会留下标记。">With limits on, each body gets 8 KiB in compact mode or 256 KiB in JSON and Markdown. A marker flags any cut.</p>
       </div>
       <div class="code">
         <div class="modes">
           <button type="button" data-format="compact" aria-pressed="true" data-zh="精简 JSON">Compact JSON</button>
+          <button type="button" data-format="tables" aria-pressed="false" data-zh="表格">Tables</button>
           <button type="button" data-format="regular" aria-pressed="false">JSON</button>
           <span id="bytes"></span>
         </div>
@@ -101,8 +103,8 @@
         <p data-zh="Chrome 可能没有保留早先请求的正文。保持 DevTools 打开并再次发起请求。二进制响应仅显示摘要，每段正文的捕获上限为 5 MiB。">Chrome may omit bodies for earlier requests. Keep DevTools open and repeat the action. Binary responses get a summary and capture is limited to 5 MiB per body.</p>
       </details>
       <details>
-        <summary data-zh="升级后仍然默认勾选 cURL？">Still seeing cURL selected after upgrading?</summary>
-        <p data-zh="扩展保留了之前的字段设置。点击“默认”可切换到方法、网址、请求体、状态码与响应体。">Your saved fields carry over. Choose Defaults to switch to method, URL, request body, status code and response body.</p>
+        <summary data-zh="升级后怎样读取新的导出格式？">How do I read exports after upgrading?</summary>
+        <p data-zh="从 0.8 起，每条记录按 request、response、metadata 分组。原先的 url、statusCode 和 timeMs 现在分别在 request.url、response.statusCode 和 metadata.timeMs。未选择的组会省略。">Starting in 0.8 each record groups fields under request, response and metadata. Read request.url, response.statusCode and metadata.timeMs in place of the old top-level keys. Unselected groups are omitted.</p>
       </details>
     </section>
   </main>

@@ -48,7 +48,6 @@ const context = {
     querySelectorAll(sel) {
       if (sel === "[data-field]") {
         return [
-          { checked: true, dataset: { field: "curlRequest" } },
           { checked: true, dataset: { field: "statusCode" } },
           { checked: true, dataset: { field: "responseBody" } },
           { checked: true, dataset: { field: "method" } },
@@ -117,83 +116,48 @@ const baseReq = {
   responseEncoding: ""
 };
 
-const allFields = ["curlRequest", "statusCode", "responseBody", "method", "url", "name", "type", "size", "time", "initiator", "requestHeaders", "requestBody", "responseHeaders", "mimeType"];
+const allFields = shared.EXPORT_FIELDS;
 
 const fullExport = logic.buildExportObject(baseReq, allFields, { includeSensitive: true, truncateBodies: false });
 
 // each field is present
-assert.strictEqual(fullExport.statusCode, 201);
-assert.strictEqual(fullExport.method, "POST");
-assert.strictEqual(fullExport.url, "https://example.com/api/page?id=1");
-assert.strictEqual(fullExport.name, "page");
-assert.strictEqual(fullExport.type, "fetch");
-assert.ok(fullExport.size.includes("kB"));
-assert.strictEqual(fullExport.sizeBytes, 1024);
-assert.ok(fullExport.time.includes("ms"));
-assert.strictEqual(fullExport.timeMs, 250);
-assert.strictEqual(fullExport.initiator, "app.js:5");
-assert.strictEqual(fullExport.responseBody, '{"ok":true}');
-assert.strictEqual(fullExport.requestBody, '{"query":"test"}');
-assert.strictEqual(fullExport.mimeType, "application/json");
-assert.ok(fullExport.curlRequest.includes("curl 'https://example.com/api/page?id=1'"));
-assert.ok(fullExport.curlRequest.includes("-X 'POST'"));
-assert.ok(fullExport.curlRequest.includes("Authorization"));
-assert.ok(fullExport.curlRequest.includes("--data-raw"));
-assert.ok("Content-Type" in fullExport.requestHeaders);
-assert.ok("Authorization" in fullExport.requestHeaders);
-assert.ok("Content-Type" in fullExport.responseHeaders);
+assert.strictEqual(fullExport.response.statusCode, 201);
+assert.strictEqual(fullExport.request.method, "POST");
+assert.strictEqual(fullExport.request.url, "https://example.com/api/page?id=1");
+assert.strictEqual(fullExport.metadata.name, "page");
+assert.strictEqual(fullExport.metadata.type, "fetch");
+assert.strictEqual(fullExport.metadata.sizeBytes, 1024);
+assert.strictEqual(fullExport.metadata.timeMs, 250);
+assert.strictEqual(fullExport.metadata.initiator, "app.js:5");
+assert.strictEqual(fullExport.response.body, '{"ok":true}');
+assert.strictEqual(fullExport.request.body, '{"query":"test"}');
+assert.strictEqual(fullExport.response.mimeType, "application/json");
+assert.ok("Content-Type" in fullExport.request.headers);
+assert.ok("Authorization" in fullExport.request.headers);
+assert.ok("Content-Type" in fullExport.response.headers);
 
 // ===== buildExportObject — sensitive headers filtered by default =====
-const safeExport = logic.buildExportObject(baseReq, ["curlRequest", "requestHeaders", "responseHeaders"], { includeSensitive: false, truncateBodies: false });
-assert.ok(!safeExport.curlRequest.includes("Authorization"));
-assert.ok(!safeExport.curlRequest.includes("Set-Cookie"));
-assert.ok(!("Authorization" in safeExport.requestHeaders));
-assert.ok(!("Set-Cookie" in safeExport.responseHeaders));
+const safeExport = logic.buildExportObject(baseReq, ["requestHeaders", "responseHeaders"], { includeSensitive: false, truncateBodies: false });
+assert.ok(!("Authorization" in safeExport.request.headers));
+assert.ok(!("Set-Cookie" in safeExport.response.headers));
 
-// ===== buildCurl — GET method has no -X =====
-const getCurl = logic.buildCurl({ url: "https://a.com", method: "GET", requestHeaders: [], requestBody: "" }, false, false);
-assert.ok(!getCurl.includes("-X"));
-
-// ===== buildCurl — no body flag when empty =====
-assert.ok(!getCurl.includes("--data-raw"));
-
-// ===== buildCurl — POST with body =====
-const postCurl = logic.buildCurl({ url: "https://a.com", method: "POST", requestHeaders: [], requestBody: "data" }, false, false);
-assert.ok(postCurl.includes("-X 'POST'"));
-assert.ok(postCurl.includes("--data-raw 'data'"));
-
-// ===== toMarkdown — full structure with all field types =====
-const mdReq = {
-  statusCode: 200,
-  method: "GET",
-  responseBody: '{"a":1}',
-  requestHeaders: { "Content-Type": "application/json" },
-  size: "1.0 kB",
-  sizeBytes: 1024,
-  name: "test"
-};
-const md = logic.toMarkdown([mdReq], ["statusCode", "method", "responseBody", "requestHeaders", "size", "name"]);
-assert.ok(md.includes("## Request 1"));
-assert.ok(md.includes("### statusCode"));
-assert.ok(md.includes("200"));
-assert.ok(md.includes("### responseBody"));
-assert.ok(md.includes('{"a":1}'), "responseBody string value preserved");
-assert.ok(md.includes("### requestHeaders"));
-assert.ok(md.includes("```json"), "object field gets json fence");
-assert.ok(md.includes("### requestHeaders"));
-assert.ok(md.includes("### size"));
-assert.ok(md.includes("### name"));
-assert.ok(md.includes("test"));
-
-// ===== toMarkdown — code fence grows for nested backticks =====
-const mdWithFence = logic.toMarkdown([{ responseBody: "```nested```" }], ["responseBody"]);
-assert.ok(mdWithFence.includes("````"));
-assert.ok(!mdWithFence.match(/````\n````\n/), "fence should not be empty");
-
-// ===== toMarkdown — multiple requests numbered =====
-const mdMulti = logic.toMarkdown([{ statusCode: 1 }, { statusCode: 2 }], ["statusCode"]);
-assert.ok(mdMulti.includes("## Request 1"));
-assert.ok(mdMulti.includes("## Request 2"));
+// ===== Markdown follows the same group and property order =====
+const md = logic.toMarkdown([fullExport, safeExport]);
+assert.ok(md.includes("## Exchange 1"));
+assert.ok(md.includes("## Exchange 2"));
+assert.ok(md.includes("### Request"));
+assert.ok(md.includes("### Response"));
+assert.ok(md.includes("### Metadata"));
+assert.ok(md.includes("#### statusCode"));
+assert.ok(md.includes("201"));
+assert.ok(md.includes("#### body"));
+assert.ok(md.includes('{"ok":true}'));
+assert.ok(md.includes("#### headers"));
+assert.ok(md.includes("```json"));
+assert.ok(md.includes("#### sizeBytes"));
+assert.ok(md.includes("#### name"));
+const fenced = logic.toMarkdown([{response: {body: "```nested```"}}]);
+assert.ok(fenced.includes("````\n```nested```\n````"));
 
 // ===== formatMaybeJson =====
 assert.strictEqual(logic.formatMaybeJson('{"b":1,"a":2}'), '{\n  "b": 1,\n  "a": 2\n}');

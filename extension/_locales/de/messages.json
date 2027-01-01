@@ -107,5 +107,13 @@
   "empty_title": {"message": "Warte auf Netzwerkaktivität"},
   "empty_hint": {"message": "Seite neu laden oder eine Aktion ausführen."},
   "empty_filter": {"message": "Keine passenden Anfragen"},
-  "detail_query": {"message": "Abfrageparameter"}
+  "detail_query": {"message": "Abfrageparameter"},
+  "group_request": {"message": "Anfrage"},
+  "group_response": {"message": "Antwort"},
+  "group_metadata": {"message": "Metadaten"},
+  "select_group": {"message": "Gruppe auswählen"},
+  "pack_tables": {"message": "Listen als Tabellen · nur kompakt"},
+  "pack_hint": {"message": "Gleichartige Listen nur bei Platzersparnis in Spalten und Zeilen umwandeln."},
+  "body_cut": {"message": "Inhalt gekürzt"},
+  "byte_savings": {"message": "$n$ % weniger Bytes als JSON", "placeholders": {"n": {"content": "$1"}}}
 }

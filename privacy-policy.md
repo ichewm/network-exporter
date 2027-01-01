@@ -37,7 +37,7 @@ The extension saves preferences such as filter text, field order, preserve log a
 
 ## Sensitive Headers
 
-Sensitive headers such as `Authorization`, `Cookie`, and `Set-Cookie` are excluded from exports by default. You can opt in for the current session. The filter applies to exports including cURL. The inspection view can display these headers. URLs, query parameters, bodies and unrecognized headers can still contain sensitive data. Review exports before sharing.
+Sensitive headers such as `Authorization`, `Cookie`, and `Set-Cookie` are excluded from exports by default. You can opt in for the current session. The filter applies to all three export formats. The inspection view can display these headers. URLs, query parameters, bodies and unrecognized headers can still contain sensitive data. Review exports before sharing.
 
 ## Permissions
 

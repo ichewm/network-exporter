@@ -107,5 +107,13 @@
   "empty_title": {"message": "正在等待网络请求"},
   "empty_hint": {"message": "刷新页面或在页面上操作，即可捕获请求。"},
   "empty_filter": {"message": "没有匹配的请求"},
-  "detail_query": {"message": "查询参数"}
+  "detail_query": {"message": "查询参数"},
+  "group_request": {"message": "请求 · Request"},
+  "group_response": {"message": "响应 · Response"},
+  "group_metadata": {"message": "元数据 · Metadata"},
+  "select_group": {"message": "整组选取或取消"},
+  "pack_tables": {"message": "数组转表格 · 仅精简 JSON"},
+  "pack_hint": {"message": "仅当结果更小时，将字段相同、顺序一致的对象数组转换为列名和行值。"},
+  "body_cut": {"message": "正文已截断"},
+  "byte_savings": {"message": "比普通 JSON 少 $n$% 字节", "placeholders": {"n": {"content": "$1"}}}
 }

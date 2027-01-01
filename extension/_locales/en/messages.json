@@ -107,5 +107,13 @@
   "empty_title": {"message": "Waiting for network activity"},
   "empty_hint": {"message": "Reload the page or interact with it to capture requests."},
   "empty_filter": {"message": "No matching requests"},
-  "detail_query": {"message": "Query parameters"}
+  "detail_query": {"message": "Query parameters"},
+  "group_request": {"message": "Request"},
+  "group_response": {"message": "Response"},
+  "group_metadata": {"message": "Metadata"},
+  "select_group": {"message": "Toggle group"},
+  "pack_tables": {"message": "Pack arrays as tables · compact only"},
+  "pack_hint": {"message": "Use columns and rows for uniform object arrays only when smaller."},
+  "body_cut": {"message": "Body truncated"},
+  "byte_savings": {"message": "$n$% fewer bytes vs JSON", "placeholders": {"n": {"content": "$1"}}}
 }

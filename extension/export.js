@@ -27,80 +27,35 @@ function formatMs(ms) {
   return `${Math.round(ms)} ms`;
 }
 
+const { EXPORT_GROUPS, FIELD_GROUP, groupFields } = NetworkExporterShared;
+
 function buildExportObject(request, fields, options = {}) {
   const output = {};
-  const includeSensitive = options.includeSensitive ?? false;
-  const truncateBodies = options.truncateBodies ?? true;
-
-  const limit = options.compact ? COMPACT_BODY_BYTES : MAX_EXPORT_BODY_BYTES;
-
-  function maybeTruncate(value) {
-    return truncateBodies && !options.compact ? truncateBody(value, limit) : value;
-  }
-
-  for (const field of fields) {
-    switch (field) {
-      case "curlRequest":
-        output.curlRequest = buildCurl(request, includeSensitive, truncateBodies, limit);
-        break;
-      case "statusCode":
-        output.statusCode = request.statusCode;
-        break;
-      case "responseBody":
-        output.responseBody = maybeTruncate(maybeDecodeResponseBody(request));
-        break;
-      case "requestHeaders":
-        output.requestHeaders = headersToObject(filterHeaders(request.requestHeaders, includeSensitive));
-        break;
-      case "responseHeaders":
-        output.responseHeaders = headersToObject(filterHeaders(request.responseHeaders, includeSensitive));
-        break;
-      case "requestBody":
-        output.requestBody = maybeTruncate(request.requestBody || "");
-        break;
-      case "size":
-        if (!options.compact) output.size = formatBytes(request.sizeBytes);
-        output.sizeBytes = request.sizeBytes;
-        break;
-      case "time":
-        if (!options.compact) output.time = formatMs(request.timeMs);
-        output.timeMs = request.timeMs;
-        break;
-      default:
-        output[field] = request[field] ?? "";
+  for (const id of groupFields(fields)) {
+    const group = FIELD_GROUP[id];
+    const key = EXPORT_GROUPS[group][id];
+    let value;
+    if (key === "headers") {
+      value = headersToObject(filterHeaders(request[id] || [], options.includeSensitive));
+    } else if (key === "body") {
+      value = id === "requestBody" ? request.requestBody || "" : maybeDecodeResponseBody(request);
+      // Compact mode applies its own limit after JSON whitespace removal.
+      if (!options.compact && options.truncateBodies !== false) {
+        value = limitBody(value, MAX_EXPORT_BODY_BYTES, options.stats);
+      }
+    } else {
+      value = request[key] ?? (["statusCode", "sizeBytes", "timeMs"].includes(key) ? null : "");
     }
+    (output[group] ??= {})[key] = value;
   }
-
   return output;
 }
 
-function buildCurl(request, includeSensitive, truncateBodies, limit = MAX_EXPORT_BODY_BYTES) {
-  // Multipart parameters from HAR lack file bytes and the original boundary.
-  if (request.hasFormSummary) return "[cURL unavailable: missing raw form body]";
-  const parts = ["curl"];
-  parts.push(shellQuote(request.url));
-
-  if (request.method && request.method.toUpperCase() !== "GET") {
-    parts.push("-X", shellQuote(request.method.toUpperCase()));
-  }
-
-  for (const header of filterHeaders(request.requestHeaders, includeSensitive)) {
-    if (!header.name) {
-      continue;
-    }
-    parts.push("-H", shellQuote(`${header.name}: ${header.value}`));
-  }
-
-  if (request.requestBody) {
-    const body = truncateBodies ? truncateBody(request.requestBody, limit) : request.requestBody;
-    parts.push("--data-raw", shellQuote(body));
-  }
-
-  return parts.join(" ");
-}
-
-function shellQuote(value) {
-  return `'${String(value).replaceAll("'", "'\\''")}'`;
+function limitBody(text, limit, stats) {
+  if (!limit) return text;
+  const result = truncateBody(text, limit);
+  if (stats && result !== text) stats.truncated = true;
+  return result;
 }
 
 function filterHeaders(headers, includeSensitive) {
@@ -149,26 +104,17 @@ function maybeDecodeResponseBody(request) {
   }
 }
 
-function toMarkdown(rows, fields) {
+function toMarkdown(rows) {
   return rows.map((row, index) => {
-    const lines = [`## Request ${index + 1}`];
-    for (const field of fields) {
-      const value = row[field];
-      lines.push(`### ${field}`);
-      if (typeof value === "object" && value !== null) {
-        const jsonValue = JSON.stringify(value, null, 2);
-        const fence = getCodeFence(jsonValue);
-        lines.push(`${fence}json`);
-        lines.push(jsonValue);
-        lines.push(fence);
-      } else if (field.toLowerCase().includes("body") || field === "curlRequest") {
-        const textValue = value == null ? "" : String(value);
-        const fence = getCodeFence(textValue);
-        lines.push(fence);
-        lines.push(textValue);
-        lines.push(fence);
-      } else {
-        lines.push(value == null || value === "" ? "-" : String(value));
+    const lines = ["## Exchange " + (index + 1)];
+    for (const [group, fields] of Object.entries(row)) {
+      lines.push("### " + group[0].toUpperCase() + group.slice(1));
+      for (const [key, value] of Object.entries(fields)) {
+        lines.push("#### " + key);
+        const object = value !== null && typeof value === "object";
+        const text = object ? JSON.stringify(value, null, 2) : String(value ?? "");
+        const fence = getCodeFence(text);
+        lines.push(fence + (object ? "json" : ""), text, fence);
       }
     }
     return lines.join("\n");
@@ -181,38 +127,103 @@ function getCodeFence(value) {
   return "`".repeat(longest + 1);
 }
 
-// Embed validated JSON containers directly, keeping number literals (including
-// 64-bit identifiers), key order and whitespace inside strings intact.
-function compactValue(key, value, limit) {
-  if ((key === "requestBody" || key === "responseBody") && /^\s*[{\[]/.test(value)) {
-    try {
-      JSON.parse(value);
-      const minified = value.replace(/"(?:[^"\\]|\\.)*"|\s+/g, (part) => part[0] === '"' ? part : "");
-      const body = limit ? truncateBody(minified, limit) : minified;
-      return body === minified ? body : JSON.stringify(body);
-    } catch {
-      // Non-JSON and truncated bodies remain quoted text.
-    }
-  }
-  if (limit && (key === "requestBody" || key === "responseBody")) value = truncateBody(value, limit);
-  return JSON.stringify(value);
+// Only call after JSON.parse succeeds. Keep strings and number literals intact.
+function minifyJson(value) {
+  return value.replace(/"(?:[^"\\]|\\.)*"|\s+/g, part => part[0] === '"' ? part : "");
 }
 
-function compactRow(row, limit) {
-  const parts = [];
-  for (const [key, value] of Object.entries(row)) {
-    if (value === "" || (value && typeof value === "object" && !Object.keys(value).length)) continue;
-    parts.push(JSON.stringify(key) + ":" + compactValue(key, value, limit));
+// Replace homogeneous record arrays with their columns and rows. An external
+// JSON Pointer list distinguishes transformed arrays from real table objects.
+function packBodyTables(parsed, minified, limit) {
+  // Reject lossy conversions (large integers, duplicate keys, -0, etc.).
+  if (minified.length < 128 || JSON.stringify(parsed) !== minified) return null;
+  const paths = [];
+  function visit(value, path, depth) {
+    if (!value || typeof value !== "object") return value;
+    if (!Array.isArray(value)) {
+      if (depth < 3) {
+        for (const key of Object.keys(value)) {
+          const escaped = key.replaceAll("~", "~0").replaceAll("/", "~1");
+          value[key] = visit(value[key], path + "/" + escaped, depth + 1);
+        }
+      }
+      return value;
+    }
+    if (value.length < 4 || !value[0] || typeof value[0] !== "object" || Array.isArray(value[0])) return value;
+    const columns = Object.keys(value[0]);
+    if (!columns.length || !value.every(item => {
+      if (!item || Array.isArray(item) || typeof item !== "object") return false;
+      const keys = Object.keys(item);
+      return keys.length === columns.length && keys.every((k, i) => k === columns[i]);
+    })) return value;
+    const table = { columns, rows: value.map(item => columns.map(key => item[key])) };
+    if (JSON.stringify(table).length + path.length + 20 >= JSON.stringify(value).length) return value;
+    paths.push(path);
+    return table;
   }
-  return "{" + parts.join(",") + "}";
+  const body = visit(parsed, "", 0);
+  if (!paths.length) return null;
+  const packed = JSON.stringify(body);
+  const suffix = ',"bodyTables":' + JSON.stringify(paths);
+  const bytes = NetworkExporterShared.getByteLength;
+  const packedBytes = bytes(packed + suffix);
+  if ((limit && packedBytes > limit) || packedBytes >= bytes(minified)) return null;
+  return packed + suffix;
+}
+
+function compactBody(text, options) {
+  const limit = options.truncateBodies === false ? 0 : COMPACT_BODY_BYTES;
+  if (/^\s*[{\[]/.test(text)) {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      // A partial or malformed body remains a quoted string.
+    }
+    if (parsed) {
+      const minified = minifyJson(text);
+      if (options.packTables) {
+        try {
+          const packed = packBodyTables(parsed, minified, limit);
+          if (packed) return packed;
+        } catch {
+          // Deeply nested data can exceed JSON.stringify's recursion limit.
+        }
+      }
+      const body = limitBody(minified, limit, options.stats);
+      return body === minified ? body : JSON.stringify(body);
+    }
+  }
+  return JSON.stringify(limitBody(text, limit, options.stats));
+}
+
+function compactRow(row, options) {
+  const groups = [];
+  for (const [group, fields] of Object.entries(row)) {
+    const parts = [];
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === "" || (value && typeof value === "object" && !Object.keys(value).length)) continue;
+      parts.push(JSON.stringify(key) + ":" + (key === "body" ? compactBody(value, options) : JSON.stringify(value)));
+    }
+    if (parts.length) groups.push(JSON.stringify(group) + ":{" + parts.join(",") + "}");
+  }
+  return "{" + groups.join(",") + "}";
 }
 
 function serializeExport(requests, fields, format, options = {}) {
   const compact = format === "compact";
-  const rows = requests.map((request) => buildExportObject(request, fields, { ...options, compact }));
+  const rows = requests.map(request => buildExportObject(request, fields, { ...options, compact }));
   if (compact) {
-    const limit = options.truncateBodies === false ? 0 : COMPACT_BODY_BYTES;
-    return "[" + rows.map((row) => compactRow(row, limit)).join(",") + "]";
+    const text = "[" + rows.map(row => compactRow(row, options)).join(",") + "]";
+    if (options.stats && !options.stats.truncated) {
+      // Measure the same selected fields, with the same header exclusions.
+      // Account for outer brackets, indentation and separators one row at
+      // a time, without allocating another full export of a large selection.
+      const bytes = NetworkExporterShared.getByteLength;
+      options.stats.regularBytes = rows.reduce((sum, row) =>
+        sum + bytes(JSON.stringify([row], null, 2)) - 2, 2);
+    }
+    return text;
   }
-  return format === "markdown" ? toMarkdown(rows, fields) : JSON.stringify(rows, null, 2);
+  return format === "markdown" ? toMarkdown(rows) : JSON.stringify(rows, null, 2);
 }

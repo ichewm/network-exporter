@@ -164,7 +164,7 @@ function formatMaybeJson(value) {
   try {
     const parsed = JSON.parse(value);
     // Preserve duplicate keys, large identifiers and numeric precision.
-    if (JSON.stringify(parsed) !== compactValue("responseBody", value)) return value;
+    if (JSON.stringify(parsed) !== minifyJson(value)) return value;
     return JSON.stringify(parsed, null, 2);
   } catch {
     return value;

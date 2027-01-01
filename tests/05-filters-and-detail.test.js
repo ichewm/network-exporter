@@ -65,8 +65,8 @@ const context = {
     createElement() { return makeMockEl(); },
     querySelectorAll(sel) {
       if (sel === "[data-field]") {
-        return ["curlRequest","statusCode","responseBody","method","url","name","type","size","time","initiator","requestHeaders","requestBody","responseHeaders","mimeType"].map((f) => ({
-          checked: ["curlRequest","statusCode","responseBody","method"].includes(f),
+        return ["statusCode","responseBody","method","url","name","type","size","time","initiator","requestHeaders","requestBody","responseHeaders","mimeType"].map((f) => ({
+          checked: ["method","url","requestBody","statusCode","responseBody"].includes(f),
           dataset: { field: f }
         }));
       }
@@ -268,9 +268,8 @@ elements.get("statusMessage").textContent = "";
 // simulate click
 context.document.getElementById = (id) => elements.get(id) || makeMockEl();
 // can't easily async test copyExport without harness, but verify export build path works
-const exportObj = logic.buildExportObject(okReq, ["curlRequest","statusCode","responseBody"], { includeSensitive: false, truncateBodies: false });
-assert.ok(exportObj.curlRequest.length > 0);
-assert.strictEqual(exportObj.statusCode, 200);
-assert.strictEqual(exportObj.responseBody, '{"data":[]}');
+const exportObj = logic.buildExportObject(okReq, ["statusCode","responseBody"], { includeSensitive: false, truncateBodies: false });
+assert.strictEqual(exportObj.response.statusCode, 200);
+assert.strictEqual(exportObj.response.body, '{"data":[]}');
 
 console.log("filters-and-detail-ok");

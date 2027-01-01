@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "../extension");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const required = new Set(Array.from(read("panel.html").matchAll(/data-i18n(?:-\w+)?="([^"]+)"/g), (m) => m[1]));
+for (const key of ["group_request", "group_response", "group_metadata", "select_group", "field_move_up", "field_move_down"]) required.add(key);
 for (const script of ["panel.js", "details.js"]) {
   for (const [,key] of read(script).matchAll(/\bt\("([a-z_]+)"/g)) required.add(key);
 }

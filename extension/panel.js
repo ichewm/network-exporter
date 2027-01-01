@@ -86,6 +86,7 @@ const els = {
   copyCompact: document.getElementById("copyCompact"),
   copyJson: document.getElementById("copyJson"),
   copyMarkdown: document.getElementById("copyMarkdown"),
+  packTables: document.getElementById("packTables"),
   truncateLargeBodies: document.getElementById("truncateLargeBodies"),
   fieldList: document.getElementById("fieldList"),
   statusMessage: document.getElementById("statusMessage")
@@ -227,6 +228,7 @@ function applyPersistedSettingsToUi() {
   els.filterInput.value = settings.filterText;
   els.statusFilter.value = settings.statusFilter;
   els.truncateLargeBodies.checked = settings.truncateLargeBodies;
+  if (els.packTables) els.packTables.checked = settings.packTables;
 
   for (const chip of els.typeChips.querySelectorAll("[data-type]")) {
     chip.classList.toggle("active", chip.dataset.type === state.activeType);
@@ -238,15 +240,13 @@ function applyPersistedSettingsToUi() {
     input.checked = exportFields.has(input.dataset.field);
   }
 
-  // Restore order: checked fields in their persisted export order first, then
-  // the remaining (unchecked) fields in canonical order. Only the checked
-  // fields' relative order survives a restart — unchecked positions are
-  // session cosmetics and never affect the export.
+  // Keep the saved order of selected fields within each group. Unselected
+  // fields follow them in canonical order.
   const persistedOrder = new Set(settings.exportFields);
-  state.fieldOrder = [
+  state.fieldOrder = groupFields([
     ...settings.exportFields,
     ...CANONICAL_FIELD_ORDER.filter((field) => !persistedOrder.has(field))
-  ];
+  ]);
   syncFieldChipOrder();
 
   renderExportPane();
@@ -262,6 +262,7 @@ function collectPanelSettings() {
     statusFilter: state.statusFilter,
     isExportCollapsed: state.isExportCollapsed,
     exportFields: getSelectedFields(),
+    packTables: Boolean(els.packTables?.checked),
     truncateLargeBodies: els.truncateLargeBodies.checked
   };
 }
@@ -472,19 +473,21 @@ function bindEvents() {
     setStatus(t("msg_full_selected"));
   });
 
-  // Export-field checkboxes and the truncation toggle have no state side
-  // effects at click time (they are read during export), but they must be
-  // persisted as soon as the user changes them.
+  // A group checkbox selects fields without granting access to sensitive headers.
   els.fieldList?.addEventListener("change", (event) => {
-    if (event.target?.dataset?.field != null) {
+    const group = event.target?.dataset?.selectGroup;
+    if (group) {
+      for (const input of getFieldInputs()) {
+        if (FIELD_GROUP[input.dataset.field] === group) input.checked = event.target.checked;
+      }
+    }
+    if (group || event.target?.dataset?.field != null) {
       savePanelSettings();
       renderOrderBadges();
     }
   });
 
-  // Move buttons: one click = one step. First up and last down
-  // are disabled (updateMoveButtonStates) and additionally no-op here, so
-  // boundary clicks never write storage.
+  // Reordering stops at group boundaries.
   els.fieldList?.addEventListener("click", (event) => {
     const button = event.target?.closest?.("[data-move]");
     if (!button || button.disabled) {
@@ -496,6 +499,7 @@ function bindEvents() {
   });
 
   els.includeSensitiveHeaders.addEventListener("change", () => setStatus(""));
+  els.packTables?.addEventListener("change", savePanelSettings);
   els.truncateLargeBodies?.addEventListener("change", () => {
     savePanelSettings();
   });
@@ -836,9 +840,12 @@ async function copyExport(format) {
     return;
   }
 
+  const stats = {};
   let text;
   try {
     text = serializeExport(selected, fields, format, {
+      stats,
+      packTables: Boolean(els.packTables?.checked),
       includeSensitive: els.includeSensitiveHeaders.checked,
       truncateBodies: els.truncateLargeBodies.checked
     });
@@ -860,10 +867,10 @@ async function copyExport(format) {
       return;
     }
   }
-  renderCopyResult(selected.length, format === "compact" ? "Compact JSON" : format === "json" ? "JSON" : "Markdown", byteLength, tokenCount);
+  renderCopyResult(selected.length, format === "compact" ? "Compact JSON" : format === "json" ? "JSON" : "Markdown", byteLength, tokenCount, stats);
 }
 
-function renderCopyResult(selectedCount, format, byteLength, tokenCount) {
+function renderCopyResult(selectedCount, format, byteLength, tokenCount, stats) {
   const host = els.statusMessage;
   host.textContent = "";
 
@@ -875,6 +882,12 @@ function renderCopyResult(selectedCount, format, byteLength, tokenCount) {
   host.appendChild(createMetricChip(formatBytes(byteLength)));
   host.appendChild(document.createTextNode(" · "));
   host.appendChild(createMetricChip(`~${tokenCount.toLocaleString()} tokens`, getTokenTier(tokenCount)));
+  if (stats.truncated) {
+    host.appendChild(createMetricChip(" · " + t("body_cut"), "tier-warn"));
+  } else if (stats.regularBytes > byteLength) {
+    const savings = Math.round(100 * (1 - byteLength / stats.regularBytes));
+    host.appendChild(createMetricChip(" · " + t("byte_savings", String(savings)), "tier-good"));
+  }
 }
 
 function createMetricChip(label, variant) {
@@ -951,7 +964,6 @@ globalThis.NetworkExporterInternals = {
   matchesExactFilter,
   serializeExport,
   buildExportObject,
-  buildCurl,
   filterHeaders,
   headersToObject,
   maybeDecodeResponseBody,

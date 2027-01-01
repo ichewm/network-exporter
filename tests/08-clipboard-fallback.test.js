@@ -109,7 +109,7 @@ class MockElement {
   }
 }
 
-const ALL_FIELD_NAMES = ["method", "url", "requestBody", "statusCode", "responseBody", "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time", "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"];
+const ALL_FIELD_NAMES = ["method", "url", "requestBody", "requestHeaders", "statusCode", "responseBody", "responseHeaders", "statusText", "mimeType", "type", "size", "time", "initiator", "name", "startedDateTime", "httpVersion", "timings"];
 const DEFAULT_FIELDS = ["method", "url", "requestBody", "statusCode", "responseBody"];
 
 const ids = [
@@ -310,7 +310,7 @@ makeSelectedSession(markdown);
 await driveCopy(markdown, "copyMarkdown");
 assert.strictEqual(markdown.calls.writeText.length, 1);
 assert.strictEqual(markdown.calls.execCommand.length, 1, "markdown copy rescued by fallback too");
-assert.ok(markdown.calls.writeText[0].includes("## Request 1"), "markdown export produced");
+assert.ok(markdown.calls.writeText[0].includes("## Exchange 1"), "markdown export produced");
 assert.ok(markdown.elements.get("statusMessage").children.length > 0, "success feedback rendered");
 
 // ===== 5. Helper direct drive: always cleans up, bool result =====

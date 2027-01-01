@@ -253,7 +253,7 @@ details > div span:last-child { white-space: pre-wrap; }
 .collapsed .export-header-actions { margin: 0; }
 .collapsed h1 { writing-mode: vertical-rl; }
 .export-body { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: auto; }
-.field-list { flex: 1 0 84px; overflow: auto; padding: 6px 8px; scrollbar-width: thin; }
+.field-list { flex: 1 0 84px; overflow: auto; scrollbar-width: thin; }
 .field-chip { display: flex; align-items: center; padding: 0 2px 0 6px; border-radius: 5px; }
 .field-chip:hover, .field-chip:focus-within { background: var(--surface); }
 .field-chip label {
@@ -262,7 +262,7 @@ details > div span:last-child { white-space: pre-wrap; }
   display: flex;
   gap: 9px;
   align-items: center;
-  min-height: 27px;
+  min-height: 25px;
   font: 12px var(--mono);
 }
 .field-chip.unchecked label { color: var(--muted); }
@@ -328,7 +328,7 @@ small { font-size: 11px; display: block; line-height: 1.4; color: var(--muted); 
   .collapsed h1 { writing-mode: initial; }
   .collapsed .collapse-icon { transform: rotate(-45deg); }
   .collapse-icon { transform: rotate(135deg); }
-  .field-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); align-content: start; }
+  .field-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(246px,1fr)); align-content: start; }
   .export-header h1 { font-size: 13px; }
 }
 @media (max-height: 510px) {
@@ -347,3 +347,31 @@ small { font-size: 11px; display: block; line-height: 1.4; color: var(--muted); 
   .export-body { display: block; }
   .field-list { max-height: 145px; }
 }
+
+/* The three sections mirror each exchange's exported shape. */
+.field-group { min-width: 0; }
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-left: 13px;
+}
+.group-heading button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 0;
+  padding: 6px 15px 6px 0;
+  font-weight: 600;
+}
+.group-heading .collapse-icon { width: 6px; height: 6px; color: var(--muted); }
+.group-heading [aria-expanded="true"] .collapse-icon { transform: rotate(135deg); }
+.group-count { margin-left: auto; font: 11px var(--mono); color: var(--muted); }
+.group-fields { padding: 3px 7px 4px 20px; }
+.field-chip .field-move:disabled { visibility: hidden; }

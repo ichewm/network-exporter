@@ -111,3 +111,10 @@ footer span { margin-right: auto; }
   .steps { margin-top: 24px; }
   footer { flex-wrap: wrap; }
 }
+
+#sampleText { max-height: 340px; overflow: auto; }
+@media (max-width: 400px) {
+  .code .modes { gap: 3px; }
+  .code button { padding: 6px; }
+  #bytes { font-size: 11px; }
+}

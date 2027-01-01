@@ -76,7 +76,7 @@ const ids = [
 ];
 const elements = new Map(ids.map((id) => [id, new MockElement()]));
 
-const fieldInputs = ["method", "url", "requestBody", "statusCode", "responseBody", "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time", "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"].map((field) => ({
+const fieldInputs = ["method", "url", "requestBody", "requestHeaders", "statusCode", "responseBody", "responseHeaders", "statusText", "mimeType", "type", "size", "time", "initiator", "name", "startedDateTime", "httpVersion", "timings"].map((field) => ({
   checked: ["method", "url", "requestBody", "statusCode", "responseBody"].includes(field),
   dataset: { field }
 }));

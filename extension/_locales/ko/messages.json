@@ -107,5 +107,13 @@
   "empty_title": {"message": "네트워크 요청 대기 중"},
   "empty_hint": {"message": "페이지를 새로고침하거나 작업을 수행하세요."},
   "empty_filter": {"message": "일치하는 요청 없음"},
-  "detail_query": {"message": "쿼리 매개변수"}
+  "detail_query": {"message": "쿼리 매개변수"},
+  "group_request": {"message": "요청"},
+  "group_response": {"message": "응답"},
+  "group_metadata": {"message": "메타데이터"},
+  "select_group": {"message": "그룹 선택"},
+  "pack_tables": {"message": "배열을 표로 변환 · 간결 모드만"},
+  "pack_hint": {"message": "크기가 줄어드는 경우에만 균일한 객체 배열을 열과 행으로 변환합니다."},
+  "body_cut": {"message": "본문 잘림"},
+  "byte_savings": {"message": "JSON 대비 $n$% 바이트 절약", "placeholders": {"n": {"content": "$1"}}}
 }

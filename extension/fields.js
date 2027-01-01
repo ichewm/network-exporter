@@ -1,79 +1,41 @@
 "use strict";
 
-// Checkbox inputs in the user's current field order. `data-field` lives only
-// on the checkboxes (chips and move buttons use data-field-name), so this
-// selector never picks up the reorder affordances.
+// Reuse the same field IDs as saved settings, even when two groups have
+// identically named keys such as headers and body.
 function getFieldInputs() {
   const inputs = Array.from(document.querySelectorAll("[data-field]"));
-  const order = state.fieldOrder;
-  if (!order.length) {
-    return inputs;
-  }
-  const byField = new Map(inputs.map((input) => [input.dataset.field, input]));
-  const seen = new Set();
-  const ordered = [];
-  for (const field of order) {
-    const input = byField.get(field);
-    if (input) {
-      seen.add(field);
-      ordered.push(input);
-    }
-  }
-  for (const input of inputs) {
-    if (!seen.has(input.dataset.field)) {
-      ordered.push(input);
-    }
-  }
-  return ordered;
+  const byId = new Map(inputs.map(input => [input.dataset.field, input]));
+  return state.fieldOrder.map(id => byId.get(id)).filter(Boolean);
 }
 
 function getChips() {
   return Array.from(els.fieldList?.querySelectorAll?.(".field-chip") || []);
 }
 
-// Reorders the real DOM chips to match state.fieldOrder. appendChild on an
-// existing node moves it, so one pass re-sequences the whole list.
 function syncFieldChipOrder() {
-  const list = els.fieldList;
-  if (!list || typeof list.querySelectorAll !== "function") {
-    return;
-  }
-  const byField = new Map(getChips().map((chip) => [chip.dataset.fieldName, chip]));
-  if (!byField.size) {
-    updateMoveButtonStates();
-    renderOrderBadges();
-    return;
-  }
+  const chips = new Map(getChips().map(chip => [chip.dataset.fieldName, chip]));
   for (const field of state.fieldOrder) {
-    const chip = byField.get(field);
-    if (chip) {
-      list.appendChild(chip);
-    }
+    const chip = chips.get(field);
+    if (chip?.parentElement) chip.parentElement.appendChild(chip);
   }
-  updateMoveButtonStates();
+  for (const button of els.fieldList?.querySelectorAll?.("[data-move]") || []) {
+    const field = button.dataset.fieldName;
+    const index = state.fieldOrder.indexOf(field);
+    const neighbor = state.fieldOrder[index + (button.dataset.move === "up" ? -1 : 1)];
+    button.disabled = FIELD_GROUP[field] !== FIELD_GROUP[neighbor];
+  }
   renderOrderBadges();
 }
 
-function updateMoveButtonStates() {
-  const first = state.fieldOrder[0];
-  const last = state.fieldOrder[state.fieldOrder.length - 1];
-  for (const button of Array.from(els.fieldList?.querySelectorAll?.("[data-move]") || [])) {
-    if (button.dataset.move === "up") {
-      button.disabled = button.dataset.fieldName === first;
-    } else if (button.dataset.move === "down") {
-      button.disabled = button.dataset.fieldName === last;
-    }
-  }
-}
-
-// The single reorder primitive for move buttons (±1). Returns false and
-// writes nothing when nothing moves.
 function moveFieldTo(field, targetIndex) {
   const from = state.fieldOrder.indexOf(field);
   if (from === -1) {
     return false;
   }
-  const to = Math.max(0, Math.min(state.fieldOrder.length - 1, targetIndex));
+  const group = FIELD_GROUP[field];
+  const first = state.fieldOrder.findIndex(id => FIELD_GROUP[id] === group);
+  const last = first + Object.keys(EXPORT_GROUPS[group]).length - 1;
+  const to = Math.max(first, Math.min(last, targetIndex));
   if (to === from) {
     return false;
   }
@@ -89,21 +51,12 @@ function moveFieldBy(field, delta) {
   return from === -1 ? false : moveFieldTo(field, from + delta);
 }
 
-// Ordinal badges: checked fields get 1..n in export order, unchecked get none.
-// The numbers — not grid geometry — carry the sequence meaning, so a wrapping
-// multi-column layout never obscures which position a field occupies.
 function getOrderBadges() {
-  const badges = [];
-  let ordinal = 0;
-  for (const input of getFieldInputs()) {
-    if (input.checked) {
-      ordinal += 1;
-      badges.push({ field: input.dataset.field, ordinal });
-    } else {
-      badges.push({ field: input.dataset.field, ordinal: 0 });
-    }
-  }
-  return badges;
+  const counts = { request: 0, response: 0, metadata: 0 };
+  return getFieldInputs().map(input => {
+    const field = input.dataset.field;
+    return { field, ordinal: input.checked ? ++counts[FIELD_GROUP[field]] : 0 };
+  });
 }
 
 function renderOrderBadges() {
@@ -121,6 +74,14 @@ function renderOrderBadges() {
     }
     chip.classList.toggle("unchecked", !ordinal);
   }
+  for (const section of els.fieldList?.querySelectorAll?.(".field-group") || []) {
+    const all = section.querySelectorAll("[data-field]");
+    const selected = section.querySelectorAll("[data-field]:checked").length;
+    const toggle = section.querySelector("[data-select-group]");
+    toggle.checked = selected === all.length;
+    toggle.indeterminate = selected > 0 && !toggle.checked;
+    section.querySelector(".group-count").textContent = selected + " / " + all.length;
+  }
 }
 
 function getSelectedFields() {
@@ -132,16 +93,38 @@ function getSelectedFields() {
 function createFieldControls() {
   const template = document.getElementById("fieldTemplate");
   if (!template?.content) return;
-  for (const field of CANONICAL_FIELD_ORDER) {
-    const row = template.content.firstElementChild.cloneNode(true);
-    row.dataset.fieldName = field;
-    row.querySelector("input").dataset.field = field;
-    row.querySelector(".field-name").textContent = field;
-    for (const button of row.querySelectorAll("button")) {
-      button.dataset.fieldName = field;
-      button.title = t("field_move_" + button.dataset.move);
-      button.setAttribute("aria-label", button.title + " · " + field);
+  const groupTemplate = document.getElementById("groupTemplate");
+  for (const [group, fields] of Object.entries(EXPORT_GROUPS)) {
+    const section = groupTemplate.content.firstElementChild.cloneNode(true);
+    const toggle = section.querySelector("input");
+    const heading = section.querySelector("button");
+    const list = section.querySelector(".group-fields");
+    const name = t("group_" + group);
+    section.querySelector(".group-title").textContent = name;
+    toggle.dataset.selectGroup = group;
+    toggle.setAttribute("aria-label", t("select_group") + " · " + name);
+    list.id = "fields-" + group;
+    heading.setAttribute("aria-controls", list.id);
+    heading.setAttribute("aria-expanded", "true");
+    heading.addEventListener("click", () => {
+      list.hidden = !list.hidden;
+      heading.setAttribute("aria-expanded", String(!list.hidden));
+    });
+    for (const [field, key] of Object.entries(fields)) {
+      const row = template.content.firstElementChild.cloneNode(true);
+      const path = group + "." + key;
+      row.dataset.fieldName = field;
+      const input = row.querySelector("input");
+      input.dataset.field = field;
+      input.setAttribute("aria-label", path);
+      row.querySelector(".field-name").textContent = key;
+      for (const button of row.querySelectorAll("button")) {
+        button.dataset.fieldName = field;
+        button.title = t("field_move_" + button.dataset.move);
+        button.setAttribute("aria-label", button.title + " · " + path);
+      }
+      list.appendChild(row);
     }
-    els.fieldList.appendChild(row);
+    els.fieldList.appendChild(section);
   }
 }

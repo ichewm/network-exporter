@@ -27,8 +27,7 @@
 Capture starts when DevTools opens. **Preserve log** keeps requests across navigation. Click a row to inspect headers, query parameters, payload, response and metadata. Tick checkboxes to choose what to copy.
 
 - Try `method:post`, `status-code:4`, `url:/api/`, `domain:example.com`, `type:fetch`, `name:users` or `mime:json`. Changing filters clears your selection.
-- Use the arrows to order fields. **Defaults** selects method, URL, request body, status code and response body. Upgrading keeps your saved fields. Choose **Defaults** once to adopt the new set.
-- Select **curlRequest** when you need a shell command. It can repeat the URL, headers and payload, so it is optional. Review the command before running it.
+- Select or collapse a whole group and use the arrows to order its fields. **Defaults** selects method, URL, request body, status code and response body. Upgrading keeps your saved fields. Choose **Defaults** once to adopt the new set.
 - The panel follows the DevTools theme, puts export controls in a drawer in narrow windows and supports English, Chinese, French, German, Japanese and Korean.
 
 ## Choose an output
@@ -39,11 +38,23 @@ Capture starts when DevTools opens. **Preserve log** keeps requests across navig
 | JSON | Tools expecting body strings and the chosen field order | 256 KiB per body |
 | Markdown | Issue reports with separate fenced sections | 256 KiB per body |
 
-A compact export can look like this.
+**Schema change in 0.8** — each item now groups selected fields by exchange. Update consumers of the previous flat format. Unselected groups are omitted.
+
+| Group | Available keys |
+| --- | --- |
+| Request | `method`, `url`, `body`, `headers` |
+| Response | `statusCode`, `body`, `headers`, `statusText`, `mimeType` |
+| Metadata | `type`, `sizeBytes`, `timeMs`, `initiator`, `name`, `startedDateTime`, `httpVersion`, `timings` |
+
+A compact export with duration selected can look like this.
 
 ```json
-[{"method":"GET","url":"https://api.example.com/settings","statusCode":403,"responseBody":{"error":"Access denied"}}]
+[{"request":{"method":"GET","url":"https://api.example.com/settings"},"response":{"statusCode":403,"body":{"error":"Access denied"}},"metadata":{"timeMs":42}}]
 ```
+
+**Pack arrays as tables** is off by default and only affects compact JSON. Arrays with at least four records sharing the same ordered keys can become `{"columns":[...],"rows":[...]}`. Each row has one value per column. The adjacent `bodyTables` key lists JSON Pointers relative to the body, e.g. `["/items"]` for a nested list or `[""]` for the entire body. The conversion is skipped if it would change numeric literals, lose duplicate keys, exceed the limit or increase the byte count.
+
+Copy feedback compares UTF-8 bytes to regular JSON using the same fields. [Reproduce the token benchmarks](CONTRIBUTING.md#measure-token-usage). Truncation is reported separately.
 
 Truncated bodies become strings with a marker. Turning off limits cannot recover data beyond the 5 MiB capture cap per body. Binary responses get a summary. Chrome may omit response bodies for requests completed before capture. Token counts are local estimates.
 
