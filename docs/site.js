@@ -31,11 +31,10 @@ switcher("mode", mode => {
 });
 switcher("format", format => {
   const compact = format !== "regular";
-  const table = format === "tables";
   const projects = Array.from({length: 6}, (_, index) => ({
     projectId: index + 1, memberCount: index + 8, archived: index === 2
   }));
-  const body = table ? { columns: Object.keys(projects[0]), rows: projects.map(Object.values) } : projects;
+  const body = compact ? { columns: Object.keys(projects[0]), rows: projects.map(Object.values) } : projects;
   const row = {
     request: {
       method: "GET", url: "https://api.example.com/projects",
@@ -43,7 +42,7 @@ switcher("format", format => {
     },
     response: {
       statusCode: 200, body: compact ? body : JSON.stringify(body),
-      ...(table && {bodyTables: [""]})
+      ...(compact && {bodyTables: [""]})
     }
   };
   const output = JSON.stringify([row], null, compact ? 0 : 2);

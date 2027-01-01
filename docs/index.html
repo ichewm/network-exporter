@@ -71,14 +71,13 @@
       <div>
         <div class="eyebrow" data-zh="示例输出">EXAMPLE OUTPUT</div>
         <h2 data-zh="为 AI 留出上下文">Save room for context</h2>
-        <p data-zh="精简 JSON 直接嵌入对象和数组，省略空字段和多余空白。试试下方的表格模式，看看相同的 6 条记录只写一次列名能省多少字节。">Compact JSON embeds objects and arrays and skips empty fields and extra spacing. Switch to Tables to see how much space six records save when they share column names.</p>
-        <p data-zh="“数组转表格”默认关闭。开启后，仅在对象字段和顺序一致、转换后体积更小时使用。复制后显示实际字节数和估算 token 数。">Table packing is optional. It requires identical ordered keys and a smaller output. Copy feedback shows measured bytes and estimated tokens.</p>
+        <p data-zh="精简 JSON 省略空字段和多余空白。主分支自动压缩结构一致的数组。使用 v0.8.0 时，请先勾选「数组转表格」。">Compact JSON skips empty fields and extra spacing. The main branch packs matching arrays automatically. In v0.8.0, select Pack arrays as tables first.</p>
+        <p data-zh="切换示例，比较同样 6 条记录的大小。只有转换后更小且能保留所有值时，精简 JSON 才会使用表格。需要原始正文字符串时请选择普通 JSON。">Compare the same six records in both formats. Compact JSON uses a table only when it saves bytes and preserves every value. Choose regular JSON for the original body strings.</p>
         <p data-zh="开启截断时，每段正文在精简模式下保留 8 KiB，普通 JSON 和 Markdown 保留 256 KiB。截断会留下标记。">With limits on, each body gets 8 KiB in compact mode or 256 KiB in JSON and Markdown. A marker flags any cut.</p>
       </div>
       <div class="code">
         <div class="modes">
           <button type="button" data-format="compact" aria-pressed="true" data-zh="精简 JSON">Compact JSON</button>
-          <button type="button" data-format="tables" aria-pressed="false" data-zh="表格">Tables</button>
           <button type="button" data-format="regular" aria-pressed="false">JSON</button>
           <span id="bytes"></span>
         </div>

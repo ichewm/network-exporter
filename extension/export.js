@@ -182,13 +182,11 @@ function compactBody(text, options) {
     }
     if (parsed) {
       const minified = minifyJson(text);
-      if (options.packTables) {
-        try {
-          const packed = packBodyTables(parsed, minified, limit);
-          if (packed) return packed;
-        } catch {
-          // Deeply nested data can exceed JSON.stringify's recursion limit.
-        }
+      try {
+        const packed = packBodyTables(parsed, minified, limit);
+        if (packed) return packed;
+      } catch {
+        // Deeply nested data can exceed JSON.stringify's recursion limit.
       }
       const body = limitBody(minified, limit, options.stats);
       return body === minified ? body : JSON.stringify(body);

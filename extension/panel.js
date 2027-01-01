@@ -86,7 +86,6 @@ const els = {
   copyCompact: document.getElementById("copyCompact"),
   copyJson: document.getElementById("copyJson"),
   copyMarkdown: document.getElementById("copyMarkdown"),
-  packTables: document.getElementById("packTables"),
   truncateLargeBodies: document.getElementById("truncateLargeBodies"),
   fieldList: document.getElementById("fieldList"),
   statusMessage: document.getElementById("statusMessage")
@@ -228,7 +227,6 @@ function applyPersistedSettingsToUi() {
   els.filterInput.value = settings.filterText;
   els.statusFilter.value = settings.statusFilter;
   els.truncateLargeBodies.checked = settings.truncateLargeBodies;
-  if (els.packTables) els.packTables.checked = settings.packTables;
 
   for (const chip of els.typeChips.querySelectorAll("[data-type]")) {
     chip.classList.toggle("active", chip.dataset.type === state.activeType);
@@ -262,7 +260,6 @@ function collectPanelSettings() {
     statusFilter: state.statusFilter,
     isExportCollapsed: state.isExportCollapsed,
     exportFields: getSelectedFields(),
-    packTables: Boolean(els.packTables?.checked),
     truncateLargeBodies: els.truncateLargeBodies.checked
   };
 }
@@ -499,7 +496,6 @@ function bindEvents() {
   });
 
   els.includeSensitiveHeaders.addEventListener("change", () => setStatus(""));
-  els.packTables?.addEventListener("change", savePanelSettings);
   els.truncateLargeBodies?.addEventListener("change", () => {
     savePanelSettings();
   });
@@ -845,7 +841,6 @@ async function copyExport(format) {
   try {
     text = serializeExport(selected, fields, format, {
       stats,
-      packTables: Boolean(els.packTables?.checked),
       includeSensitive: els.includeSensitiveHeaders.checked,
       truncateBodies: els.truncateLargeBodies.checked
     });

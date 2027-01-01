@@ -101,7 +101,7 @@
   "chip_errors": { "message": "Erreurs" },
   "chip_failed": { "message": "Échoué" },
   "copy_compact": {"message": "Copier le JSON compact"},
-  "compact_hint": {"message": "Intégrer le JSON, omettre les champs vides et limiter chaque corps à 8 Kio si activé"},
+  "compact_hint": {"message": "Intégrer le JSON et convertir les listes homogènes en tableaux si cela réduit la taille. Limite facultative de 8 Kio par corps."},
   "privacy_hint": {"message": "Vérifiez les URL et les contenus avant le partage."},
   "close_detail": {"message": "Fermer les détails"},
   "empty_title": {"message": "En attente de requêtes"},
@@ -112,8 +112,6 @@
   "group_response": {"message": "Réponse"},
   "group_metadata": {"message": "Métadonnées"},
   "select_group": {"message": "Sélectionner le groupe"},
-  "pack_tables": {"message": "Tableaux en colonnes · compact"},
-  "pack_hint": {"message": "Convertir les listes homogènes en colonnes et lignes si le résultat est plus petit."},
   "body_cut": {"message": "Contenu tronqué"},
   "byte_savings": {"message": "−$n$ % d’octets vs JSON", "placeholders": {"n": {"content": "$1"}}}
 }

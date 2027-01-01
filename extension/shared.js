@@ -132,7 +132,6 @@
       statusFilter: "",
       isExportCollapsed: false,
       exportFields: DEFAULT_EXPORT_FIELDS.slice(),
-      packTables: false,
       truncateLargeBodies: true
     };
   }
@@ -148,7 +147,6 @@
       "invertFilter",
       "excludeExtensionRequests",
       "isExportCollapsed",
-      "packTables",
       "truncateLargeBodies"
     ]) {
       if (typeof raw[key] === "boolean") {

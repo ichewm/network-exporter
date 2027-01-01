@@ -101,7 +101,7 @@
   "chip_errors": { "message": "오류" },
   "chip_failed": { "message": "실패" },
   "copy_compact": {"message": "간결한 JSON 복사"},
-  "compact_hint": {"message": "JSON 삽입 및 빈 필드 생략. 제한 시 본문당 8 KiB"},
+  "compact_hint": {"message": "JSON을 포함하고 크기가 줄어들 때만 동일한 구조의 배열을 표로 자동 변환합니다. 제한 시 본문당 8 KiB."},
   "privacy_hint": {"message": "공유 전 URL과 본문의 민감한 정보를 확인하세요."},
   "close_detail": {"message": "세부정보 닫기"},
   "empty_title": {"message": "네트워크 요청 대기 중"},
@@ -112,8 +112,6 @@
   "group_response": {"message": "응답"},
   "group_metadata": {"message": "메타데이터"},
   "select_group": {"message": "그룹 선택"},
-  "pack_tables": {"message": "배열을 표로 변환 · 간결 모드만"},
-  "pack_hint": {"message": "크기가 줄어드는 경우에만 균일한 객체 배열을 열과 행으로 변환합니다."},
   "body_cut": {"message": "본문 잘림"},
   "byte_savings": {"message": "JSON 대비 $n$% 바이트 절약", "placeholders": {"n": {"content": "$1"}}}
 }

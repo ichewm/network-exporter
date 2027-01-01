@@ -101,7 +101,7 @@
   "chip_errors": { "message": "错误" },
   "chip_failed": { "message": "失败" },
   "copy_compact": {"message": "复制精简 JSON"},
-  "compact_hint": {"message": "嵌入 JSON 正文，省略空字段，开启截断时每段正文最多保留 8 KiB"},
+  "compact_hint": {"message": "嵌入 JSON 正文。结构相同的记录转成表格后更小时自动转换。开启截断时每段正文上限为 8 KiB。"},
   "privacy_hint": {"message": "分享前请检查网址和正文中的敏感信息。"},
   "close_detail": {"message": "收起详情"},
   "empty_title": {"message": "正在等待网络请求"},
@@ -112,8 +112,6 @@
   "group_response": {"message": "响应 · Response"},
   "group_metadata": {"message": "元数据 · Metadata"},
   "select_group": {"message": "整组选取或取消"},
-  "pack_tables": {"message": "数组转表格 · 仅精简 JSON"},
-  "pack_hint": {"message": "仅当结果更小时，将字段相同、顺序一致的对象数组转换为列名和行值。"},
   "body_cut": {"message": "正文已截断"},
   "byte_savings": {"message": "比普通 JSON 少 $n$% 字节", "placeholders": {"n": {"content": "$1"}}}
 }

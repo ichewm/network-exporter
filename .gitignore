@@ -6,4 +6,5 @@ chrome-web-store/
 output/
 .playwright-cli/
 *.zip
-!dist/network-exporter.zip
+/dist/
+/releases/

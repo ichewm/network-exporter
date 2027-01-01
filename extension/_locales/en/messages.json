@@ -101,7 +101,7 @@
   "chip_errors": { "message": "Errors" },
   "chip_failed": { "message": "Failed" },
   "copy_compact": {"message": "Copy compact JSON"},
-  "compact_hint": {"message": "Embed JSON bodies, skip empty fields, limit each body to 8 KiB when enabled"},
+  "compact_hint": {"message": "Embed JSON and automatically pack matching records into tables when smaller. Limit each body to 8 KiB when enabled."},
   "privacy_hint": {"message": "Check URLs and bodies for secrets before sharing."},
   "close_detail": {"message": "Close details"},
   "empty_title": {"message": "Waiting for network activity"},
@@ -112,8 +112,6 @@
   "group_response": {"message": "Response"},
   "group_metadata": {"message": "Metadata"},
   "select_group": {"message": "Toggle group"},
-  "pack_tables": {"message": "Pack arrays as tables · compact only"},
-  "pack_hint": {"message": "Use columns and rows for uniform object arrays only when smaller."},
   "body_cut": {"message": "Body truncated"},
   "byte_savings": {"message": "$n$% fewer bytes vs JSON", "placeholders": {"n": {"content": "$1"}}}
 }

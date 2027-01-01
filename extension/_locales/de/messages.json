@@ -101,7 +101,7 @@
   "chip_errors": { "message": "Fehler" },
   "chip_failed": { "message": "Fehlgeschlagen" },
   "copy_compact": {"message": "Kompaktes JSON kopieren"},
-  "compact_hint": {"message": "JSON einbetten, leere Felder auslassen, optional auf je 8 KiB kürzen"},
+  "compact_hint": {"message": "JSON einbetten und gleichartige Listen bei Platzersparnis automatisch als Tabellen speichern. Optionales Limit von 8 KiB pro Inhalt."},
   "privacy_hint": {"message": "URLs und Inhalte vor dem Teilen prüfen."},
   "close_detail": {"message": "Details schließen"},
   "empty_title": {"message": "Warte auf Netzwerkaktivität"},
@@ -112,8 +112,6 @@
   "group_response": {"message": "Antwort"},
   "group_metadata": {"message": "Metadaten"},
   "select_group": {"message": "Gruppe auswählen"},
-  "pack_tables": {"message": "Listen als Tabellen · nur kompakt"},
-  "pack_hint": {"message": "Gleichartige Listen nur bei Platzersparnis in Spalten und Zeilen umwandeln."},
   "body_cut": {"message": "Inhalt gekürzt"},
   "byte_savings": {"message": "$n$ % weniger Bytes als JSON", "placeholders": {"n": {"content": "$1"}}}
 }

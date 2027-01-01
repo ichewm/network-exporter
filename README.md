@@ -52,7 +52,7 @@ A compact export with duration selected can look like this.
 [{"request":{"method":"GET","url":"https://api.example.com/settings"},"response":{"statusCode":403,"body":{"error":"Access denied"}},"metadata":{"timeMs":42}}]
 ```
 
-**Pack arrays as tables** is off by default and only affects compact JSON. Arrays with at least four records sharing the same ordered keys can become `{"columns":[...],"rows":[...]}`. Each row has one value per column. The adjacent `bodyTables` key lists JSON Pointers relative to the body, e.g. `["/items"]` for a nested list or `[""]` for the entire body. The conversion is skipped if it would change numeric literals, lose duplicate keys, exceed the limit or increase the byte count.
+**Compact JSON** on the main branch automatically packs matching arrays into tables when this reduces UTF-8 bytes. In the v0.8.0 download, enable **Pack arrays as tables** to use this feature. Arrays with at least four records sharing the same ordered keys can become `{"columns":[...],"rows":[...]}`. Each row has one value per column. The adjacent `bodyTables` key lists JSON Pointers relative to the body, e.g. `["/items"]` for a nested list or `[""]` for the entire body. The conversion is skipped if it would change numeric literals, lose duplicate keys, exceed the limit or increase the byte count.
 
 Copy feedback compares UTF-8 bytes to regular JSON using the same fields. [Reproduce the token benchmarks](CONTRIBUTING.md#measure-token-usage). Truncation is reported separately.
 
@@ -62,11 +62,10 @@ Truncated bodies become strings with a marker. Turning off limits cannot recover
 
 ## Development
 
-The extension runs directly from [extension/](extension/) without a bundler or runtime dependencies. [tests/](tests/) holds regression checks, [docs/](docs/) powers GitHub Pages and [dist/](dist/) holds one current installable ZIP. [Releases](https://github.com/ichewm/network-exporter/releases) retains previous builds.
+The extension runs directly from [extension/](extension/) without a bundler or runtime dependencies. [tests/](tests/) holds regression checks, [docs/](docs/) powers GitHub Pages and [GitHub Releases](https://github.com/ichewm/network-exporter/releases) hosts all published ZIPs.
 
 ```sh
-python3 scripts/package.py
 bash scripts/check.sh
 ```
 
-See [contributing and release instructions](CONTRIBUTING.md). Licensed under [MIT](LICENSE).
+For an optional local ZIP in `work/build/`, run `python3 scripts/package.py`. See [contributing and release instructions](CONTRIBUTING.md). Licensed under [MIT](LICENSE).

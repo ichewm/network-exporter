@@ -2,6 +2,6 @@
 
 ## How did you verify it?
 
-- [ ] Ran `bash scripts/check.sh` and rebuilt the ZIP if the runtime changed
+- [ ] Ran `bash scripts/check.sh` to test the code and verify a temporary ZIP
 - [ ] Checked affected DevTools layouts and locales
 - [ ] Used synthetic data in examples and screenshots

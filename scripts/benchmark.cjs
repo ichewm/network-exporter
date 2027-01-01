@@ -33,8 +33,8 @@ const list = [example("GET", "projects", 200, null, {items: projects, total: pro
 const plain = [example("GET", "log", 200, null, null)];
 plain[0].responseBody = "job complete\n".repeat(100);
 for (const [label, requests] of [["3 calls", calls], ["50 records", list], ["plain text", plain]]) {
-  for (const [format, packTables] of [["json", false], ["compact", false], ["compact", true]]) {
-    const text = ctx.serializeExport(requests, DEFAULT_EXPORT_FIELDS, format, {packTables, truncateBodies: false});
-    console.log(label, packTables ? "compact+tables" : format, Buffer.byteLength(text), "bytes", encoder.encode(text).length, "tokens");
+  for (const format of ["json", "compact"]) {
+    const text = ctx.serializeExport(requests, DEFAULT_EXPORT_FIELDS, format, {truncateBodies: false});
+    console.log(label, format, Buffer.byteLength(text), "bytes", encoder.encode(text).length, "tokens");
   }
 }

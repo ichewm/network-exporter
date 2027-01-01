@@ -101,7 +101,7 @@
   "chip_errors": { "message": "エラー" },
   "chip_failed": { "message": "失敗" },
   "copy_compact": {"message": "軽量 JSON をコピー"},
-  "compact_hint": {"message": "JSON を埋め込み、空欄を省略。制限時は本文ごとに 8 KiB"},
+  "compact_hint": {"message": "JSON を埋め込み、同じ構造の配列はサイズが小さくなる場合に自動で表に変換します。制限時は本文ごとに 8 KiB。"},
   "privacy_hint": {"message": "共有前に URL と本文の機密情報をご確認ください。"},
   "close_detail": {"message": "詳細を閉じる"},
   "empty_title": {"message": "リクエストを待っています"},
@@ -112,8 +112,6 @@
   "group_response": {"message": "レスポンス"},
   "group_metadata": {"message": "メタデータ"},
   "select_group": {"message": "グループを選択"},
-  "pack_tables": {"message": "配列を表に変換 · 軽量版のみ"},
-  "pack_hint": {"message": "同じ形式のオブジェクトの配列を、容量が減る場合だけ列と行に変換します。"},
   "body_cut": {"message": "本文を省略"},
   "byte_savings": {"message": "JSON 比 $n$% バイト削減", "placeholders": {"n": {"content": "$1"}}}
 }

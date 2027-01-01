@@ -127,7 +127,7 @@ const ids = [
   "selectedCount", "selectAll", "detailTabs", "detailName", "detailUrl",
   "detailContent", "exportPane", "toggleExportPane", "selectDefaults",
   "selectFullFields", "includeSensitiveHeaders", "truncateLargeBodies",
-  "fieldList", "packTables", "copyJson", "copyMarkdown", "statusMessage"
+  "fieldList", "copyJson", "copyMarkdown", "statusMessage"
 ];
 
 function makePanelVm(storage) {
@@ -375,13 +375,14 @@ assert.deepStrictEqual(
 const oldStorage = new MockStorage();
 oldStorage.setItem(SETTINGS_KEY, JSON.stringify({
   exportFields: ["curlRequest", "responseBody", "url", "method", "statusCode", "time"],
-  packTables: true
+  packTables: false
 }));
 const old = makePanelVm(oldStorage).context.NetworkExporterInternals;
 assert.deepStrictEqual(Array.from(old.collectPanelSettings().exportFields),
   ["url", "method", "responseBody", "statusCode", "time"]);
-assert.equal(old.collectPanelSettings().packTables, true);
+assert.ok(!("packTables" in old.collectPanelSettings()));
 old.savePanelSettings();
+assert.ok(!("packTables" in JSON.parse(oldStorage.getItem(SETTINGS_KEY))));
 assert.ok(!oldStorage.getItem(SETTINGS_KEY).includes("curlRequest"));
 
 // ===== 5. devtools.js capture store: persist + restore + cross-window sync =====
