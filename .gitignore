@@ -2,3 +2,8 @@
 node_modules/
 *.log
 work/
+chrome-web-store/
+output/
+.playwright-cli/
+*.zip
+!dist/network-exporter.zip

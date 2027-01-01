@@ -1,75 +1,61 @@
-# Network Exporter
+<div align="center">
+  <img width="88" alt="" src="docs/assets/logo.svg">
+  <h1>Network Exporter</h1>
+  <p>Pick requests in Chrome DevTools. Paste the relevant details into an AI chat or a bug report.</p>
+  <p>
+    <a href="https://github.com/ichewm/network-exporter/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ichewm/network-exporter?color=007767"></a>
+    <a href="https://github.com/ichewm/network-exporter/actions/workflows/check.yml"><img alt="Checks" src="https://github.com/ichewm/network-exporter/actions/workflows/check.yml/badge.svg"></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-17786b"></a>
+  </p>
+  <p><a href="https://ichewm.github.io/network-exporter/">Website</a> · <a href="https://github.com/ichewm/network-exporter/releases/latest">Download</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="privacy-policy.md">Privacy</a></p>
+</div>
 
-Network Exporter is a Chrome DevTools extension for selecting, inspecting, and copying focused network request exports.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark.png">
+  <img src="docs/assets/light.png" alt="Network Exporter showing a JSON response, three selected requests and the export field list">
+</picture>
 
-It adds a `Network Exporter` tab to DevTools so developers can select a small set of requests, choose export fields, and copy clean JSON or Markdown without exporting a full HAR file.
+## Install
 
-## Features
+1. Download the **network-exporter-*.zip** attachment from the [latest release](https://github.com/ichewm/network-exporter/releases/latest) and extract it.
+2. Open `chrome://extensions`, enable **Developer mode** and select **Load unpacked**.
+3. Pick the extracted directory containing `manifest.json`. For a source checkout, pick [extension/](extension/).
+4. Reopen DevTools and look for **Network Exporter** under **»** if the tab is hidden. Reload the page or reproduce the issue.
 
-- DevTools panel for local network inspection
-- Capture starts when DevTools opens, before the custom panel is selected
-- Plugin-level Preserve log option for keeping requests across navigation
-- Multi-select request table
-- Single-request details for headers, payload, response, and metadata
-- Filters for URL text, method, status, domain, MIME type, and resource type
-- Error filtering and counts for 4xx, 5xx, and failed requests
-- Distinct row highlighting for client errors, server errors, and failed requests
-- Default exclusion for noisy browser extension requests
-- Field-level export controls
-- Defaults and Full field presets
-- Collapsible export pane for narrow DevTools layouts
-- Copy selected requests as JSON
-- Copy selected requests as Markdown
-- Sensitive headers excluded by default
-- Panel settings remembered across browser restarts (no data leaves the device)
-- Reorderable export fields — numbered pills show the export order; click ← → to reorder
+## Capture and inspect
 
-## Install Locally
+Capture starts when DevTools opens. **Preserve log** keeps requests across navigation. Click a row to inspect headers, query parameters, payload, response and metadata. Tick checkboxes to choose what to copy.
 
-1. Open Chrome.
-2. Go to `chrome://extensions`.
-3. Enable `Developer mode`.
-4. Click `Load unpacked`.
-5. Select the `extension/` folder in this repository.
-6. Open DevTools on a page.
-7. Open the `Network Exporter` tab.
-8. Reload the page or run the workflow you want to capture.
+- Try `method:post`, `status-code:4`, `url:/api/`, `domain:example.com`, `type:fetch`, `name:users` or `mime:json`. Changing filters clears your selection.
+- Use the arrows to order fields. **Defaults** selects method, URL, request body, status code and response body. Upgrading keeps your saved fields. Choose **Defaults** once to adopt the new set.
+- Select **curlRequest** when you need a shell command. It can repeat the URL, headers and payload, so it is optional. Review the command before running it.
+- The panel follows the DevTools theme, puts export controls in a drawer in narrow windows and supports English, Chinese, French, German, Japanese and Korean.
 
-## Chrome Web Store Package
+## Choose an output
 
-The prepared Chrome Web Store package and listing materials are in:
+| Copy as | Useful for | Body limit when enabled |
+| --- | --- | --- |
+| Compact JSON | AI context, with nested JSON objects and arrays, empty fields omitted and numeric sizes and durations | 8 KiB per body |
+| JSON | Tools expecting body strings and the chosen field order | 256 KiB per body |
+| Markdown | Issue reports with separate fenced sections | 256 KiB per body |
 
-```text
-chrome-web-store/
+A compact export can look like this.
+
+```json
+[{"method":"GET","url":"https://api.example.com/settings","statusCode":403,"responseBody":{"error":"Access denied"}}]
 ```
 
-The upload ZIP is:
+Truncated bodies become strings with a marker. Turning off limits cannot recover data beyond the 5 MiB capture cap per body. Binary responses get a summary. Chrome may omit response bodies for requests completed before capture. Token counts are local estimates.
 
-```text
-chrome-web-store/network-exporter-0.6.3.zip
+**Privacy.** The only permission is `clipboardWrite`. Requests stay in memory. The extension saves preferences, including filter text, locally. Common credential headers are excluded from exports unless enabled for this session. Review URLs, query strings, bodies and custom headers before sharing. [Read the policy](privacy-policy.md).
+
+## Development
+
+The extension runs directly from [extension/](extension/) without a bundler or runtime dependencies. [tests/](tests/) holds regression checks, [docs/](docs/) powers GitHub Pages and [dist/](dist/) holds one current installable ZIP. [Releases](https://github.com/ichewm/network-exporter/releases) retains previous builds.
+
+```sh
+python3 scripts/package.py
+bash scripts/check.sh
 ```
 
-## Privacy
-
-Privacy policy:
-
-```text
-privacy-policy.md
-```
-
-Network Exporter does not use remote servers, analytics, background traffic capture, host permissions, or the `debugger` permission. Network data is processed locally inside the DevTools panel and copied only when the user explicitly clicks a copy button.
-
-## Validation
-
-Run from the repository root:
-
-```bash
-node --check extension/panel.js
-node --check extension/devtools.js
-node --check extension/shared.js
-for f in extension/tests/*.test.js; do node "$f"; done
-```
-
-## License
-
-No license has been selected yet.
+See [contributing and release instructions](CONTRIBUTING.md). Licensed under [MIT](LICENSE).

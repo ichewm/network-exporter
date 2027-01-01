@@ -7,7 +7,7 @@
   "pause_title": { "message": "Pause request recording" },
   "clear_title": { "message": "Clear captured requests" },
   "filter_title": { "message": "Show filters" },
-  "filter_placeholder": { "message": "Filter by URL, name, method, status, domain, or type" },
+  "filter_placeholder": {"message": "Filter requests…  e.g. method:post"},
   "preserve_log": { "message": "Preserve log" },
   "invert": { "message": "Invert" },
   "exclude_extensions": { "message": "Exclude extensions" },
@@ -49,7 +49,7 @@
   "tab_headers": { "message": "Headers" },
   "tab_payload": { "message": "Payload" },
   "tab_response": { "message": "Response" },
-  "tab_meta": { "message": "Meta" },
+  "tab_meta": {"message": "Metadata"},
   "detail_none": { "message": "No request selected" },
   "detail_hint": { "message": "Click a request row to inspect it." },
 
@@ -63,9 +63,9 @@
   "field_move_up": { "message": "Move earlier" },
   "field_move_down": { "message": "Move later" },
   "include_sensitive": { "message": "Include sensitive headers" },
-  "truncate_bodies": { "message": "Truncate large bodies (256 kB)" },
-  "copy_json": { "message": "Copy selected as JSON" },
-  "copy_markdown": { "message": "Copy selected as Markdown" },
+  "truncate_bodies": {"message": "Limit bodies · 8 KiB compact / 256 KiB"},
+  "copy_json": {"message": "Copy JSON"},
+  "copy_markdown": {"message": "Copy Markdown"},
 
   "msg_open_in_devtools": { "message": "Open this panel inside Chrome DevTools to capture requests." },
   "msg_api_unavailable": { "message": "DevTools network API unavailable in this context." },
@@ -99,5 +99,13 @@
   "detail_no_response": { "message": "No response body captured." },
 
   "chip_errors": { "message": "Errors" },
-  "chip_failed": { "message": "Failed" }
+  "chip_failed": { "message": "Failed" },
+  "copy_compact": {"message": "Copy compact JSON"},
+  "compact_hint": {"message": "Embed JSON bodies, skip empty fields, limit each body to 8 KiB when enabled"},
+  "privacy_hint": {"message": "Check URLs and bodies for secrets before sharing."},
+  "close_detail": {"message": "Close details"},
+  "empty_title": {"message": "Waiting for network activity"},
+  "empty_hint": {"message": "Reload the page or interact with it to capture requests."},
+  "empty_filter": {"message": "No matching requests"},
+  "detail_query": {"message": "Query parameters"}
 }

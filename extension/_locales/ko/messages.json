@@ -7,7 +7,7 @@
   "pause_title": { "message": "요청 기록 일시정지" },
   "clear_title": { "message": "캡처된 요청 삭제" },
   "filter_title": { "message": "필터 표시" },
-  "filter_placeholder": { "message": "URL, 이름, 메서드, 상태, 도메인 또는 유형으로 필터링" },
+  "filter_placeholder": {"message": "필터… 예시 method:post"},
   "preserve_log": { "message": "로그 보존" },
   "invert": { "message": "반전" },
   "exclude_extensions": { "message": "확장 제외" },
@@ -49,7 +49,7 @@
   "tab_headers": { "message": "헤더" },
   "tab_payload": { "message": "페이로드" },
   "tab_response": { "message": "응답" },
-  "tab_meta": { "message": "메타" },
+  "tab_meta": {"message": "메타데이터"},
   "detail_none": { "message": "선택된 요청이 없음" },
   "detail_hint": { "message": "요청 행을 클릭하여 검사하세요." },
 
@@ -63,9 +63,9 @@
   "field_move_up": { "message": "앞으로 이동" },
   "field_move_down": { "message": "뒤로 이동" },
   "include_sensitive": { "message": "민감한 헤더 포함" },
-  "truncate_bodies": { "message": "큰 본문 자르기 (256 kB)" },
-  "copy_json": { "message": "선택 항목을 JSON으로 복사" },
-  "copy_markdown": { "message": "선택 항목을 Markdown으로 복사" },
+  "truncate_bodies": {"message": "본문 제한 · 간결 8 KiB / 일반 256 KiB"},
+  "copy_json": {"message": "JSON 복사"},
+  "copy_markdown": {"message": "Markdown 복사"},
 
   "msg_open_in_devtools": { "message": "요청을 캡처하려면 Chrome DevTools에서 이 패널을 여세요." },
   "msg_api_unavailable": { "message": "이 컨텍스트에서 DevTools 네트워크 API를 사용할 수 없습니다." },
@@ -99,5 +99,13 @@
   "detail_no_response": { "message": "캡처된 응답 본문이 없습니다." },
 
   "chip_errors": { "message": "오류" },
-  "chip_failed": { "message": "실패" }
+  "chip_failed": { "message": "실패" },
+  "copy_compact": {"message": "간결한 JSON 복사"},
+  "compact_hint": {"message": "JSON 삽입 및 빈 필드 생략. 제한 시 본문당 8 KiB"},
+  "privacy_hint": {"message": "공유 전 URL과 본문의 민감한 정보를 확인하세요."},
+  "close_detail": {"message": "세부정보 닫기"},
+  "empty_title": {"message": "네트워크 요청 대기 중"},
+  "empty_hint": {"message": "페이지를 새로고침하거나 작업을 수행하세요."},
+  "empty_filter": {"message": "일치하는 요청 없음"},
+  "detail_query": {"message": "쿼리 매개변수"}
 }

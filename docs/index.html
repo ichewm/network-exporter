@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Exporter · Chrome DevTools</title>
+  <meta name="description" content="Select requests in Chrome DevTools and copy compact JSON for AI debugging, regular JSON, or Markdown. Local processing and no telemetry.">
+  <meta property="og:image" content="https://ichewm.github.io/network-exporter/assets/dark.png">
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="./" class="brand"><img src="assets/logo.svg" width="46" height="46" alt="">Network Exporter</a>
+      <a href="#guide" data-zh="使用指南">Guide</a>
+      <a href="#install" data-zh="安装">Install</a>
+      <a href="https://github.com/ichewm/network-exporter" class="github">GitHub ↗</a>
+      <button id="language" type="button">中文</button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <svg aria-hidden="true" class="route" viewBox="0 0 360 280" fill="none" stroke-width="2">
+        <path stroke="#9bcfc0" d="M0 40h120l95 100h100M0 140h105l90 94h38"/>
+        <path stroke="#e7b7a3" d="M0 240h120l95-100h100"/>
+        <g stroke="#fafbf7" stroke-width="5"><circle cx="120" cy="40" r="9" fill="#15ac99"/><circle cx="120" cy="240" r="9" fill="#f78062"/><circle cx="215" cy="140" r="9" fill="#147668"/><circle cx="315" cy="140" r="7" fill="#147668"/><circle cx="233" cy="234" r="6" fill="#f78062"/></g>
+      </svg>
+      <div class="eyebrow"><i></i> CHROME DEVTOOLS <span> / </span> MIT</div>
+      <h1><span data-zh="选好网络请求，">Your network requests,</span><br><em data-zh="一键复制。">ready to paste.</em></h1>
+      <p data-zh="在 DevTools 里勾选请求，复制适合 AI 分析的精简 JSON，或把 Markdown 贴进问题报告。请求只在本地处理。">Select requests in DevTools. Copy compact JSON for an AI assistant or Markdown for a bug report. Everything runs locally.</p>
+      <div class="actions">
+        <a href="https://github.com/ichewm/network-exporter/releases/latest" class="primary">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 2v11M5 8l5 5 5-5M3 13v4h14v-4"/></svg>
+          <span data-zh="获取最新版本">Get latest release</span>
+        </a>
+        <a href="#install" class="secondary" data-zh="安装指南 ↓">Install guide ↓</a>
+      </div>
+      <figure>
+        <figcaption>
+          <div class="dots"><i></i><i></i><i></i></div>
+          <span>Network Exporter</span>
+          <div class="modes">
+            <button type="button" data-mode="dark" aria-pressed="true" data-zh="深色">Dark</button>
+            <button type="button" data-mode="light" aria-pressed="false" data-zh="浅色">Light</button>
+          </div>
+        </figcaption>
+        <a href="assets/dark.png" id="full"><img id="preview" src="assets/dark.png" alt="DevTools panel with three example requests selected and a JSON response open" width="1280" height="800"></a>
+      </figure>
+    </section>
+    <section id="guide" class="block">
+      <div class="eyebrow" data-zh="使用指南">WORKFLOW</div>
+      <h2 data-zh="从请求列表到调试样例">From a network log to a test case</h2>
+      <div class="steps">
+        <article>
+          <span>01</span><h3 data-zh="定位请求">Find the request</h3>
+          <p data-zh="打开 DevTools 后重现问题。在 Network Exporter 中输入 method:post，或选择“错误”查看失败请求。">Open DevTools and reproduce the problem. In Network Exporter, try <code>method:post</code> or choose Errors to find failed requests.</p>
+        </article>
+        <article>
+          <span>02</span><h3 data-zh="查看前后文">Inspect the exchange</h3>
+          <p data-zh="点行查看标头、查询参数、载荷、响应和耗时。勾选要导出的行。切换筛选条件会清空勾选。">Click a row to inspect headers, query parameters, payloads, responses and timing. Tick the rows to export. Changing filters clears the selection.</p>
+        </article>
+        <article>
+          <span>03</span><h3 data-zh="选择导出字段">Pick the fields</h3>
+          <p data-zh="用箭头调整字段顺序。需要复现请求时勾选 curlRequest。分享前检查网址、标头和正文中的敏感信息。">Use the arrows to order fields. Select <code>curlRequest</code> for replay. Review URLs, headers and bodies for secrets before sharing.</p>
+        </article>
+      </div>
+    </section>
+    <section class="sample">
+      <div>
+        <div class="eyebrow" data-zh="示例输出">EXAMPLE OUTPUT</div>
+        <h2 data-zh="为 AI 留出上下文">Save room for context</h2>
+        <p data-zh="精简模式直接嵌入 JSON 对象和数组，去掉空字段与多余空白。普通 JSON 保留正文字符串。">Compact mode embeds JSON objects and arrays directly and skips empty fields and extra spacing. Regular JSON keeps bodies as strings.</p>
+        <p data-zh="开启截断时，每段正文在精简模式下保留 8 KiB，普通 JSON 和 Markdown 保留 256 KiB。截断会留下标记。">With limits on, each body gets 8 KiB in compact mode or 256 KiB in JSON and Markdown. A marker flags any cut.</p>
+      </div>
+      <div class="code">
+        <div class="modes">
+          <button type="button" data-format="compact" aria-pressed="true" data-zh="精简 JSON">Compact JSON</button>
+          <button type="button" data-format="regular" aria-pressed="false">JSON</button>
+          <span id="bytes"></span>
+        </div>
+        <pre id="sampleText" tabindex="0"></pre>
+      </div>
+    </section>
+    <section id="install" class="block">
+      <div class="eyebrow" data-zh="本地安装">INSTALLATION</div>
+      <h2 data-zh="在 Chrome 中安装">Install in Chrome</h2>
+      <ol>
+        <li><a href="https://github.com/ichewm/network-exporter/releases/latest" data-zh="打开最新 Release">Open the latest release</a><span data-zh="，下载 network-exporter-*.zip 附件并解压。">, download the network-exporter-*.zip attachment and extract it.</span></li>
+        <li><span data-zh="在地址栏输入 ">Enter </span><code>chrome://extensions</code><span data-zh="，打开“开发者模式”。"> in the address bar and enable Developer mode.</span></li>
+        <li data-zh="选择“加载已解压的扩展程序”，打开包含 manifest.json 的文件夹。">Choose Load unpacked and select the folder containing manifest.json.</li>
+        <li data-zh="重新打开 DevTools，切到 Network Exporter。找不到时请查看 » 更多标签页，然后刷新待调试页面。">Reopen DevTools, find Network Exporter under the » overflow menu if needed, then reload the inspected page.</li>
+      </ol>
+      <details>
+        <summary data-zh="请求会被发到哪里？">Where do my requests go?</summary>
+        <p data-zh="扩展在 DevTools 会话内处理请求，复制时只写入剪贴板。它不会上传到 AI 服务。筛选文字和字段偏好会在本机保存。敏感标头默认不导出，网址与正文不会自动脱敏。">The extension processes requests inside the DevTools session. Copy writes to your clipboard. Nothing is sent to an AI service. Filter text and field preferences are saved locally. Sensitive headers are excluded by default. URLs and bodies are not redacted.</p>
+      </details>
+      <details>
+        <summary data-zh="为什么看不到响应正文？">Why is the response empty?</summary>
+        <p data-zh="Chrome 可能没有保留早先请求的正文。保持 DevTools 打开并再次发起请求。二进制响应仅显示摘要，每段正文的捕获上限为 5 MiB。">Chrome may omit bodies for earlier requests. Keep DevTools open and repeat the action. Binary responses get a summary and capture is limited to 5 MiB per body.</p>
+      </details>
+      <details>
+        <summary data-zh="升级后仍然默认勾选 cURL？">Still seeing cURL selected after upgrading?</summary>
+        <p data-zh="扩展保留了之前的字段设置。点击“默认”可切换到方法、网址、请求体、状态码与响应体。">Your saved fields carry over. Choose Defaults to switch to method, URL, request body, status code and response body.</p>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <span>Network Exporter · MIT</span>
+    <a href="https://github.com/ichewm/network-exporter/blob/main/privacy-policy.md" data-zh="隐私说明">Privacy</a>
+    <a href="https://github.com/ichewm/network-exporter/issues" data-zh="反馈问题 ↗">Issues ↗</a>
+  </footer>
+</body>
+</html>

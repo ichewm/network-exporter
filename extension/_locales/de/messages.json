@@ -7,7 +7,7 @@
   "pause_title": { "message": "Aufzeichnung der Anfragen pausieren" },
   "clear_title": { "message": "Erfasste Anfragen löschen" },
   "filter_title": { "message": "Filter anzeigen" },
-  "filter_placeholder": { "message": "Nach URL, Name, Methode, Status, Domain oder Typ filtern" },
+  "filter_placeholder": {"message": "Filtern… z. B. method:post"},
   "preserve_log": { "message": "Protokoll behalten" },
   "invert": { "message": "Umkehren" },
   "exclude_extensions": { "message": "Erweiterungen ausschließen" },
@@ -49,7 +49,7 @@
   "tab_headers": { "message": "Header" },
   "tab_payload": { "message": "Payload" },
   "tab_response": { "message": "Antwort" },
-  "tab_meta": { "message": "Meta" },
+  "tab_meta": {"message": "Metadaten"},
   "detail_none": { "message": "Keine Anfrage ausgewählt" },
   "detail_hint": { "message": "Auf eine Anfragezeile klicken, um sie zu prüfen." },
 
@@ -63,9 +63,9 @@
   "field_move_up": { "message": "Nach vorne verschieben" },
   "field_move_down": { "message": "Nach hinten verschieben" },
   "include_sensitive": { "message": "Sensible Header einschließen" },
-  "truncate_bodies": { "message": "Große Bodies kürzen (256 kB)" },
-  "copy_json": { "message": "Auswahl als JSON kopieren" },
-  "copy_markdown": { "message": "Auswahl als Markdown kopieren" },
+  "truncate_bodies": {"message": "Limit · kompakt 8 KiB / sonst 256 KiB"},
+  "copy_json": {"message": "JSON kopieren"},
+  "copy_markdown": {"message": "Markdown kopieren"},
 
   "msg_open_in_devtools": { "message": "Dieses Panel in Chrome DevTools öffnen, um Anfragen zu erfassen." },
   "msg_api_unavailable": { "message": "DevTools-Netzwerk-API in diesem Kontext nicht verfügbar." },
@@ -99,5 +99,13 @@
   "detail_no_response": { "message": "Kein Antwort-Body erfasst." },
 
   "chip_errors": { "message": "Fehler" },
-  "chip_failed": { "message": "Fehlgeschlagen" }
+  "chip_failed": { "message": "Fehlgeschlagen" },
+  "copy_compact": {"message": "Kompaktes JSON kopieren"},
+  "compact_hint": {"message": "JSON einbetten, leere Felder auslassen, optional auf je 8 KiB kürzen"},
+  "privacy_hint": {"message": "URLs und Inhalte vor dem Teilen prüfen."},
+  "close_detail": {"message": "Details schließen"},
+  "empty_title": {"message": "Warte auf Netzwerkaktivität"},
+  "empty_hint": {"message": "Seite neu laden oder eine Aktion ausführen."},
+  "empty_filter": {"message": "Keine passenden Anfragen"},
+  "detail_query": {"message": "Abfrageparameter"}
 }

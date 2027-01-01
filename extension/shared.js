@@ -3,6 +3,11 @@
 (function exposeNetworkExporterShared(global) {
   const SENSITIVE_HEADER_NAMES = new Set([
     "authorization",
+    "proxy-authorization",
+    "x-xsrf-token",
+    "x-access-token",
+    "x-amz-security-token",
+    "api-key",
     "cookie",
     "set-cookie",
     "x-api-key",
@@ -40,7 +45,7 @@
     return BINARY_MIME_PREFIXES.some((prefix) => mime.startsWith(prefix));
   }
 
-  function getByteLengthLocal(text) {
+  function getByteLength(text) {
     if (!text) {
       return 0;
     }
@@ -50,7 +55,7 @@
   function truncateBody(text, maxBytes) {
     const limit = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : MAX_EXPORT_BODY_BYTES;
     const value = text == null ? "" : String(text);
-    const byteLength = getByteLengthLocal(value);
+    const byteLength = getByteLength(value);
     if (byteLength <= limit) {
       return value;
     }
@@ -65,7 +70,7 @@
 
   function clampStoredBody(text) {
     const value = text == null ? "" : String(text);
-    const byteLength = getByteLengthLocal(value);
+    const byteLength = getByteLength(value);
     if (byteLength <= MAX_STORED_BODY_BYTES) {
       return value;
     }
@@ -93,23 +98,13 @@
     "other"
   ]);
   const PERSISTED_STATUS_FILTERS = new Set(["", "2", "3", "4", "5", "failed", "errors"]);
-  const PERSISTED_EXPORT_FIELDS = new Set([
-    "curlRequest",
-    "statusCode",
-    "responseBody",
-    "method",
-    "url",
-    "name",
-    "type",
-    "size",
-    "time",
-    "initiator",
-    "requestHeaders",
-    "requestBody",
-    "responseHeaders",
-    "mimeType"
+  const DEFAULT_EXPORT_FIELDS = Object.freeze(["method", "url", "requestBody", "statusCode", "responseBody"]);
+  const EXPORT_FIELDS = Object.freeze([
+    ...DEFAULT_EXPORT_FIELDS,
+    "requestHeaders", "responseHeaders", "mimeType", "type", "size", "time",
+    "initiator", "name", "statusText", "startedDateTime", "httpVersion", "timings", "curlRequest"
   ]);
-  const DEFAULT_PERSISTED_EXPORT_FIELDS = ["curlRequest", "statusCode", "responseBody", "method"];
+  const PERSISTED_EXPORT_FIELDS = new Set(EXPORT_FIELDS);
 
   function getPersistedSettingsDefaults() {
     return {
@@ -120,7 +115,7 @@
       activeType: "all",
       statusFilter: "",
       isExportCollapsed: false,
-      exportFields: DEFAULT_PERSISTED_EXPORT_FIELDS.slice(),
+      exportFields: DEFAULT_EXPORT_FIELDS.slice(),
       truncateLargeBodies: true
     };
   }
@@ -222,10 +217,16 @@
         timeMs: Number.isFinite(time) ? time : null,
         initiator: getInitiator(entry),
         startedDateTime,
+        httpVersion: response.httpVersion || request.httpVersion || "",
+        timings: Object.fromEntries(["blocked", "dns", "connect", "ssl", "send", "wait", "receive"]
+          .filter((key) => Number.isFinite(timings[key]) && timings[key] >= 0)
+          .map((key) => [key, timings[key]])),
         requestHeaders: normalizeHeaders(request.headers || []),
         responseHeaders: normalizeHeaders(response.headers || []),
-        requestBody: request.postData?.text || "",
-        responseBody: response.content?.text || "",
+        requestBody: clampStoredBody(request.postData?.text ?? formatFormData(request.postData)),
+        hasFormSummary: request.postData?.text == null && Boolean(request.postData?.params?.length)
+          && !request.postData.mimeType?.startsWith("application/x-www-form-urlencoded"),
+        responseBody: clampStoredBody(response.content?.text),
         responseEncoding: response.content?.encoding || ""
       };
     }
@@ -350,6 +351,17 @@
     return initiator.type || "";
   }
 
+  function formatFormData(postData) {
+    if (!postData?.params?.length) return "";
+    const pairs = postData.params.map(({ name, value, fileName }) => [name, value ?? fileName ?? ""]);
+    if (postData.mimeType?.startsWith("application/x-www-form-urlencoded")) {
+      const form = new URLSearchParams();
+      for (const [name, value] of pairs) form.append(name, value);
+      return form.toString();
+    }
+    return JSON.stringify({ formData: pairs });
+  }
+
   function normalizeHeaders(headers) {
     return headers.map((header) => ({
       name: header.name || "",
@@ -358,33 +370,15 @@
   }
 
   function sumTimings(timings) {
-    const values = Object.values(timings || {}).filter((value) => Number.isFinite(value) && value > 0);
+    // TLS is already included in connect.
+    const values = ["blocked", "dns", "connect", "send", "wait", "receive"].map((key) => timings[key]).filter((value) => Number.isFinite(value) && value > 0);
     return values.length ? values.reduce((total, value) => total + value, 0) : null;
   }
 
-  const TOKEN_SPLIT_REGEX = /[^\s,{}()\[\]:;"'`]+|[\s,{}()\[\]:;"'`]/g;
-
-  function getByteLength(text) {
-    if (!text) {
-      return 0;
-    }
-    return new TextEncoder().encode(text).length;
-  }
-
+  // A deliberately coarse local estimate. Avoid allocating a match per
+  // punctuation character on multi-megabyte exports.
   function estimateTokens(text) {
-    if (!text) {
-      return 0;
-    }
-
-    let count = 0;
-    const tokens = text.match(TOKEN_SPLIT_REGEX) || [];
-    for (const token of tokens) {
-      if (/^\s+$/.test(token)) {
-        continue;
-      }
-      count += token.length <= 4 ? 1 : Math.ceil(token.length / 4);
-    }
-    return count;
+    return Math.ceil(getByteLength(text) / 3.5);
   }
 
   function isFailedRequest(request) {
@@ -408,6 +402,8 @@
 
   global.NetworkExporterShared = {
     SENSITIVE_HEADER_NAMES,
+    DEFAULT_EXPORT_FIELDS,
+    EXPORT_FIELDS,
     MAX_EXPORT_BODY_BYTES,
     MAX_STORED_BODY_BYTES,
     PERSISTED_SETTINGS_KEY,

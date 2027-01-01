@@ -7,7 +7,7 @@
   "pause_title": { "message": "暂停记录请求" },
   "clear_title": { "message": "清除已捕获的请求" },
   "filter_title": { "message": "显示筛选器" },
-  "filter_placeholder": { "message": "按 URL、名称、方法、状态、域名或类型筛选" },
+  "filter_placeholder": {"message": "筛选请求，例如 method:post"},
   "preserve_log": { "message": "保留日志" },
   "invert": { "message": "反转" },
   "exclude_extensions": { "message": "排除扩展请求" },
@@ -49,7 +49,7 @@
   "tab_headers": { "message": "标头" },
   "tab_payload": { "message": "载荷" },
   "tab_response": { "message": "响应" },
-  "tab_meta": { "message": "元信息" },
+  "tab_meta": {"message": "元数据"},
   "detail_none": { "message": "未选中请求" },
   "detail_hint": { "message": "点击请求行以查看详情。" },
 
@@ -63,9 +63,9 @@
   "field_move_up": { "message": "前移此字段" },
   "field_move_down": { "message": "后移此字段" },
   "include_sensitive": { "message": "包含敏感标头" },
-  "truncate_bodies": { "message": "截断超大体(256 kB)" },
-  "copy_json": { "message": "复制所选为 JSON" },
-  "copy_markdown": { "message": "复制所选为 Markdown" },
+  "truncate_bodies": {"message": "截断正文 · 精简 8 KiB / 常规 256 KiB"},
+  "copy_json": {"message": "复制 JSON"},
+  "copy_markdown": {"message": "复制 Markdown"},
 
   "msg_open_in_devtools": { "message": "请在 Chrome DevTools 中打开此面板以捕获请求。" },
   "msg_api_unavailable": { "message": "当前环境不可用 DevTools 网络 API。" },
@@ -99,5 +99,13 @@
   "detail_no_response": { "message": "未捕获响应体。" },
 
   "chip_errors": { "message": "错误" },
-  "chip_failed": { "message": "失败" }
+  "chip_failed": { "message": "失败" },
+  "copy_compact": {"message": "复制精简 JSON"},
+  "compact_hint": {"message": "嵌入 JSON 正文，省略空字段，开启截断时每段正文最多保留 8 KiB"},
+  "privacy_hint": {"message": "分享前请检查网址和正文中的敏感信息。"},
+  "close_detail": {"message": "收起详情"},
+  "empty_title": {"message": "正在等待网络请求"},
+  "empty_hint": {"message": "刷新页面或在页面上操作，即可捕获请求。"},
+  "empty_filter": {"message": "没有匹配的请求"},
+  "detail_query": {"message": "查询参数"}
 }

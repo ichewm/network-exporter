@@ -28,42 +28,14 @@ function applyI18n(root) {
   }
 }
 
-const SENSITIVE_HEADER_NAMES = NetworkExporterShared.SENSITIVE_HEADER_NAMES;
-const MAX_EXPORT_BODY_BYTES = NetworkExporterShared.MAX_EXPORT_BODY_BYTES;
-const isLikelyBinaryMimeType = NetworkExporterShared.isLikelyBinaryMimeType;
-const truncateBody = NetworkExporterShared.truncateBody;
-const clampStoredBody = NetworkExporterShared.clampStoredBody;
 const requestNormalizer = NetworkExporterShared.createRequestNormalizer();
 const getTypeGroup = NetworkExporterShared.getTypeGroup;
 
-// Canonical field order: matches the panel.html field list and the Defaults
-// preset. Drives initial layout, restore fallback, and Defaults reset.
-// Field names render as compact chips in the export pane. Long identifiers
-// (responseHeaders, curlRequest, …) used to wrap onto a second line and
-// inflate every chip's height. renderFieldNames clamps the visible label to
-// FIELD_NAME_MAX_CHARS glyphs plus an inline ellipsis, so each chip stays one
-// short line; the full name remains available via the span's title (hover
-// tooltip), and exports keep using the untouched data-field value. Idempotent:
-// re-running on an already truncated label ("curlRe…") produces the same text.
-const FIELD_NAME_MAX_CHARS = 6;
+const CANONICAL_FIELD_ORDER = NetworkExporterShared.EXPORT_FIELDS;
 
-const CANONICAL_FIELD_ORDER = [
-  "curlRequest",
-  "statusCode",
-  "responseBody",
-  "method",
-  "url",
-  "name",
-  "type",
-  "size",
-  "time",
-  "initiator",
-  "requestHeaders",
-  "requestBody",
-  "responseHeaders",
-  "mimeType"
-];
-
+const narrowPanel = globalThis.matchMedia?.("(max-width: 760px)");
+let drawerOpen = false;
+let detailsClosed = false;
 const state = {
   requests: [],
   selectedIds: new Set(),
@@ -111,6 +83,7 @@ const els = {
   selectDefaults: document.getElementById("selectDefaults"),
   selectFullFields: document.getElementById("selectFullFields"),
   includeSensitiveHeaders: document.getElementById("includeSensitiveHeaders"),
+  copyCompact: document.getElementById("copyCompact"),
   copyJson: document.getElementById("copyJson"),
   copyMarkdown: document.getElementById("copyMarkdown"),
   truncateLargeBodies: document.getElementById("truncateLargeBodies"),
@@ -118,10 +91,10 @@ const els = {
   statusMessage: document.getElementById("statusMessage")
 };
 
-init();
-
 function init() {
   bindEvents();
+  narrowPanel?.addEventListener("change", renderExportPane);
+  if (document.documentElement) document.documentElement.lang = globalThis.chrome?.i18n?.getUILanguage?.() || "en";
 
   try {
     applyI18n();
@@ -129,7 +102,7 @@ function init() {
     // Extension context invalidated — fall back to raw data-i18n values.
   }
 
-  renderFieldNames();
+  createFieldControls();
 
   applyPersistedSettingsToUi();
 
@@ -169,7 +142,24 @@ function attachNetworkExporterStore(store) {
   }
 
   captureStore = store;
-  unsubscribeCaptureStore = captureStore.subscribe(applyCaptureSnapshot);
+  // The first snapshot is synchronous. Batch subsequent updates in the
+  // panel (the background DevTools page can be hidden).
+  let first = true;
+  let pending;
+  unsubscribeCaptureStore = captureStore.subscribe((snapshot) => {
+    if (first || typeof globalThis.requestAnimationFrame !== "function") {
+      first = false;
+      applyCaptureSnapshot(snapshot);
+      return;
+    }
+    if (!pending) {
+      globalThis.requestAnimationFrame(() => {
+        if (captureStore === store) applyCaptureSnapshot(pending);
+        pending = null;
+      });
+    }
+    pending = snapshot;
+  });
   setStatus("");
 }
 
@@ -240,6 +230,7 @@ function applyPersistedSettingsToUi() {
 
   for (const chip of els.typeChips.querySelectorAll("[data-type]")) {
     chip.classList.toggle("active", chip.dataset.type === state.activeType);
+    chip.setAttribute("aria-pressed", String(chip.dataset.type === state.activeType));
   }
 
   const exportFields = new Set(settings.exportFields);
@@ -318,7 +309,23 @@ function bindEvents() {
     setStatus(state.preserveLog ? t("msg_preserve_on") : t("msg_preserve_off"));
   });
 
+  els.exportPane.addEventListener("click", (event) => {
+    if (els.exportPane.classList.contains("collapsed") && !event.target.closest("button")) {
+      els.toggleExportPane.click();
+    }
+  });
+  document.addEventListener?.("keydown", (event) => {
+    if (event.key === "Escape" && narrowPanel?.matches && drawerOpen) {
+      els.toggleExportPane.click();
+      els.toggleExportPane.focus();
+    }
+  });
   els.toggleExportPane.addEventListener("click", () => {
+    if (narrowPanel?.matches) {
+      drawerOpen = !drawerOpen;
+      renderExportPane();
+      return;
+    }
     state.isExportCollapsed = !state.isExportCollapsed;
     renderExportPane();
     savePanelSettings();
@@ -366,6 +373,7 @@ function bindEvents() {
     state.activeType = chip.dataset.type;
     for (const item of els.typeChips.querySelectorAll("[data-type]")) {
       item.classList.toggle("active", item === chip);
+      item.setAttribute("aria-pressed", String(item === chip));
     }
     clearSelection();
     render();
@@ -410,10 +418,26 @@ function bindEvents() {
       return;
     }
 
+    detailsClosed = false;
     state.activeRequestId = row.dataset.id;
     render();
   });
 
+  document.getElementById("closeDetail")?.addEventListener("click", () => {
+    detailsClosed = true;
+    render();
+  });
+  els.requestRows.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.matches("tr")) event.target.click();
+  });
+  els.detailTabs.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const tabs = Array.from(els.detailTabs.querySelectorAll("button"));
+    const index = tabs.indexOf(event.target);
+    const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    next.focus();
+    next.click();
+  });
   els.detailTabs.addEventListener("click", (event) => {
     const tab = event.target.closest("[data-detail-tab]");
     if (!tab) {
@@ -425,7 +449,7 @@ function bindEvents() {
   });
 
   els.selectDefaults.addEventListener("click", () => {
-    const defaultFields = new Set(["curlRequest", "statusCode", "responseBody", "method"]);
+    const defaultFields = new Set(NetworkExporterShared.DEFAULT_EXPORT_FIELDS);
     for (const input of getFieldInputs()) {
       input.checked = defaultFields.has(input.dataset.field);
     }
@@ -458,7 +482,7 @@ function bindEvents() {
     }
   });
 
-  // Move buttons: one click = one step. First field's ← and last field's →
+  // Move buttons: one click = one step. First up and last down
   // are disabled (updateMoveButtonStates) and additionally no-op here, so
   // boundary clicks never write storage.
   els.fieldList?.addEventListener("click", (event) => {
@@ -467,11 +491,16 @@ function bindEvents() {
       return;
     }
     moveFieldBy(button.dataset.fieldName, button.dataset.move === "up" ? -1 : 1);
+    button.focus?.();
+    button.scrollIntoView?.({block: "nearest"});
   });
 
+  els.includeSensitiveHeaders.addEventListener("change", () => setStatus(""));
   els.truncateLargeBodies?.addEventListener("change", () => {
     savePanelSettings();
   });
+
+  els.copyCompact?.addEventListener("click", () => copyExport("compact"));
 
   els.copyJson.addEventListener("click", () => {
     copyExport("json");
@@ -506,24 +535,7 @@ function isExtensionRequest(request) {
     || String(request.url || "").startsWith("safari-web-extension://");
 }
 
-function isFailedRequest(request) {
-  const statusCode = Number(request.statusCode);
-  return !Number.isFinite(statusCode) || statusCode < 100;
-}
-
-function isClientErrorRequest(request) {
-  const statusCode = Number(request.statusCode);
-  return Number.isFinite(statusCode) && statusCode >= 400 && statusCode < 500;
-}
-
-function isServerErrorRequest(request) {
-  const statusCode = Number(request.statusCode);
-  return Number.isFinite(statusCode) && statusCode >= 500;
-}
-
-function isErrorRequest(request) {
-  return isClientErrorRequest(request) || isServerErrorRequest(request) || isFailedRequest(request);
-}
+const { isFailedRequest, isClientErrorRequest, isServerErrorRequest, isErrorRequest } = NetworkExporterShared;
 
 function matchesStatusFilter(request) {
   if (!state.statusFilter) {
@@ -608,22 +620,52 @@ function render() {
   const visible = getVisibleRequests();
   const selectedVisible = visible.filter((request) => state.selectedIds.has(request.id));
   const activeVisible = visible.some((request) => request.id === state.activeRequestId);
-  if (!activeVisible && visible.length && !state.requests.some((request) => request.id === state.activeRequestId)) {
-    state.activeRequestId = visible[0].id;
+  if (!activeVisible) state.activeRequestId = visible[0]?.id || "";
+  const showDetails = !detailsClosed && Boolean(state.activeRequestId);
+  els.content.classList.toggle("no-detail", !showDetails);
+  const empty = document.getElementById("empty");
+  if (empty) {
+    empty.hidden = visible.length > 0;
+    document.getElementById("emptyTitle").textContent = state.requests.length ? t("empty_filter")
+      : state.isRecording ? t("empty_title") : t("msg_recording_paused");
+    document.getElementById("emptyHint").textContent = !state.requests.length && state.isRecording ? t("empty_hint") : "";
   }
 
-  els.requestRows.innerHTML = "";
-  for (const request of visible) {
-    els.requestRows.appendChild(renderRow(request));
+  // Reuse unchanged rows to preserve focus and avoid rebuilding the table
+  // every time DevTools delivers a response body.
+  const rows = els.requestRows;
+  for (const [index, request] of visible.entries()) {
+    const existing = rows.children[index];
+    const columns = [request.id, request.name, request.url, request.method, request.statusCode,
+      request.statusText, request.type, request.sizeBytes, request.timeMs, request.initiator];
+    if (!existing?.columns || columns.some((value, i) => value !== existing.columns[i])) {
+      const row = renderRow(request);
+      row.columns = columns;
+      if (existing) existing.replaceWith(row);
+      else rows.appendChild(row);
+    } else {
+      existing.classList.toggle("active", showDetails && state.activeRequestId === request.id);
+      existing.classList.toggle("selected", state.selectedIds.has(request.id));
+      existing.children[0].children[0].checked = state.selectedIds.has(request.id);
+    }
   }
+  while (rows.children.length > visible.length) rows.lastElementChild.remove();
 
   els.requestCount.textContent = t("request_count", visible.length, state.requests.length);
   els.selectedCount.textContent = t("selected_count", state.selectedIds.size);
+  const count = document.getElementById("exportCount");
+  if (count) count.textContent = String(state.selectedIds.size);
+  els.selectAll.disabled = !visible.length;
   els.selectAll.checked = visible.length > 0 && selectedVisible.length === visible.length;
   els.selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visible.length;
   renderStatusSummary(visible);
   renderExportPane();
-  renderDetail();
+  if (showDetails) {
+    renderDetail();
+  } else {
+    els.detailContent.lastKey = null;
+    els.detailContent.textContent = els.detailName.textContent = els.detailUrl.textContent = els.detailUrl.title = "";
+  }
 }
 
 function renderStatusSummary(requests) {
@@ -678,21 +720,26 @@ function computeStatusSummary(requests) {
 }
 
 function renderExportPane() {
-  els.content.classList.toggle("export-collapsed", state.isExportCollapsed);
-  els.exportPane.classList.toggle("collapsed", state.isExportCollapsed);
-  els.toggleExportPane.title = state.isExportCollapsed ? t("export_expand") : t("export_collapse");
+  const collapsed = narrowPanel?.matches ? !drawerOpen : state.isExportCollapsed;
+  els.content.classList.toggle("export-collapsed", collapsed);
+  els.exportPane.classList.toggle("collapsed", collapsed);
+  const requests = document.querySelector?.(".request-pane");
+  if (requests) requests.inert = Boolean(narrowPanel?.matches && !collapsed);
+  els.toggleExportPane.title = collapsed ? t("export_expand") : t("export_collapse");
   els.toggleExportPane.setAttribute("aria-label", els.toggleExportPane.title);
+  els.toggleExportPane.setAttribute("aria-expanded", String(!collapsed));
 }
 
 function renderRow(request) {
   const tr = document.createElement("tr");
   const statusClass = getStatusClass(request);
   tr.dataset.id = request.id;
+  tr.tabIndex = 0;
   if (statusClass) {
     tr.classList.toggle(statusClass, true);
   }
   tr.classList.toggle("selected", state.selectedIds.has(request.id));
-  tr.classList.toggle("active", state.activeRequestId === request.id);
+  tr.classList.toggle("active", !detailsClosed && state.activeRequestId === request.id);
 
   const checkboxCell = document.createElement("td");
   checkboxCell.className = "select-col";
@@ -705,8 +752,8 @@ function renderRow(request) {
   tr.appendChild(checkboxCell);
 
   appendCell(tr, request.name, request.url);
-  appendCell(tr, request.method);
-  appendCell(tr, request.statusCode || request.statusText || "-", null, `status-cell ${statusClass}`.trim());
+  appendCell(tr, request.method, null, "method-" + request.method);
+  appendCell(tr, request.statusCode || request.statusText || t("chip_failed"), null, `status-cell ${statusClass}`.trim());
   appendCell(tr, request.type || "-");
   appendCell(tr, formatBytes(request.sizeBytes));
   appendCell(tr, formatMs(request.timeMs));
@@ -729,106 +776,6 @@ function getStatusClass(request) {
   return "";
 }
 
-function renderDetail() {
-  const request = state.requests.find((item) => item.id === state.activeRequestId);
-
-  for (const tab of els.detailTabs.querySelectorAll("[data-detail-tab]")) {
-    tab.classList.toggle("active", tab.dataset.detailTab === state.activeDetailTab);
-  }
-
-  if (!request) {
-    els.detailName.textContent = t("detail_none");
-    els.detailUrl.textContent = "";
-    els.detailContent.textContent = t("detail_hint");
-    return;
-  }
-
-  els.detailName.textContent = `${request.method || "-"} ${request.name || request.url || "(unknown)"}`;
-  els.detailUrl.textContent = request.url || "";
-  els.detailContent.textContent = getDetailText(request, state.activeDetailTab);
-}
-
-function getDetailText(request, tab) {
-  switch (tab) {
-    case "headers":
-      return formatHeadersDetail(request);
-    case "payload":
-      return formatPayloadDetail(request);
-    case "response":
-      return formatResponseDetail(request);
-    case "meta":
-      return formatMetaDetail(request);
-    default:
-      return "";
-  }
-}
-
-function formatHeadersDetail(request) {
-  return [
-    t("detail_general"),
-    `${t("detail_url_label")}: ${request.url || "-"}`,
-    `${t("detail_method_label")}: ${request.method || "-"}`,
-    `${t("detail_status_label")}: ${request.statusCode || request.statusText || "-"}`,
-    `${t("detail_type_label")}: ${request.type || "-"}`,
-    `${t("detail_mime_label")}: ${request.mimeType || "-"}`,
-    "",
-    t("detail_request_headers"),
-    formatHeaderLines(request.requestHeaders),
-    "",
-    t("detail_response_headers"),
-    formatHeaderLines(request.responseHeaders)
-  ].join("\n");
-}
-
-function formatPayloadDetail(request) {
-  if (!request.requestBody) {
-    return t("detail_no_payload");
-  }
-  return formatMaybeJson(request.requestBody);
-}
-
-function formatResponseDetail(request) {
-  const responseBody = maybeDecodeResponseBody(request);
-  if (!responseBody) {
-    return t("detail_no_response");
-  }
-  return formatMaybeJson(responseBody);
-}
-
-function formatMetaDetail(request) {
-  return JSON.stringify({
-    name: request.name,
-    url: request.url,
-    method: request.method,
-    statusCode: request.statusCode,
-    statusText: request.statusText,
-    type: request.type,
-    typeGroup: request.typeGroup,
-    mimeType: request.mimeType,
-    size: formatBytes(request.sizeBytes),
-    sizeBytes: request.sizeBytes,
-    time: formatMs(request.timeMs),
-    timeMs: request.timeMs,
-    initiator: request.initiator,
-    startedDateTime: request.startedDateTime
-  }, null, 2);
-}
-
-function formatHeaderLines(headers) {
-  if (!headers.length) {
-    return "-";
-  }
-  return headers.map((header) => `${header.name}: ${header.value}`).join("\n");
-}
-
-function formatMaybeJson(value) {
-  try {
-    return JSON.stringify(JSON.parse(value), null, 2);
-  } catch {
-    return value;
-  }
-}
-
 function appendCell(row, text, title, className = "") {
   const td = document.createElement("td");
   if (className) {
@@ -837,154 +784,6 @@ function appendCell(row, text, title, className = "") {
   td.textContent = text == null || text === "" ? "-" : String(text);
   td.title = title || td.textContent;
   row.appendChild(td);
-}
-
-// Checkbox inputs in the user's current field order. `data-field` lives only
-// on the checkboxes (chips and move buttons use data-field-name), so this
-// selector never picks up the reorder affordances.
-function getFieldInputs() {
-  const inputs = Array.from(document.querySelectorAll("[data-field]"));
-  const order = state.fieldOrder;
-  if (!order.length) {
-    return inputs;
-  }
-  const byField = new Map(inputs.map((input) => [input.dataset.field, input]));
-  const seen = new Set();
-  const ordered = [];
-  for (const field of order) {
-    const input = byField.get(field);
-    if (input) {
-      seen.add(field);
-      ordered.push(input);
-    }
-  }
-  for (const input of inputs) {
-    if (!seen.has(input.dataset.field)) {
-      ordered.push(input);
-    }
-  }
-  return ordered;
-}
-
-function getChips() {
-  return Array.from(els.fieldList?.querySelectorAll?.(".field-chip") || []);
-}
-
-// See FIELD_NAME_MAX_CHARS at the top of the file: clamps each chip's visible
-// label to six glyphs plus an inline ellipsis. Full names survive in the
-// span's title tooltip; exports read data-field and never see this. Idempotent
-// by construction — "curlRe…" re-truncates to itself.
-function renderFieldNames() {
-  for (const chip of getChips()) {
-    const nameEl = typeof chip.querySelector === "function"
-      ? chip.querySelector(".field-name")
-      : null;
-    if (!nameEl || typeof nameEl.textContent !== "string") {
-      continue;
-    }
-    const fullName = nameEl.textContent.trim();
-    if (fullName.length > FIELD_NAME_MAX_CHARS) {
-      nameEl.textContent = fullName.slice(0, FIELD_NAME_MAX_CHARS) + "…";
-    }
-  }
-}
-
-// Reorders the real DOM chips to match state.fieldOrder. appendChild on an
-// existing node moves it, so one pass re-sequences the whole list.
-function syncFieldChipOrder() {
-  const list = els.fieldList;
-  if (!list || typeof list.querySelectorAll !== "function") {
-    return;
-  }
-  const byField = new Map(getChips().map((chip) => [chip.dataset.fieldName, chip]));
-  if (!byField.size) {
-    updateMoveButtonStates();
-    renderOrderBadges();
-    return;
-  }
-  for (const field of state.fieldOrder) {
-    const chip = byField.get(field);
-    if (chip) {
-      list.appendChild(chip);
-    }
-  }
-  updateMoveButtonStates();
-  renderOrderBadges();
-}
-
-function updateMoveButtonStates() {
-  const first = state.fieldOrder[0];
-  const last = state.fieldOrder[state.fieldOrder.length - 1];
-  for (const button of Array.from(els.fieldList?.querySelectorAll?.("[data-move]") || [])) {
-    if (button.dataset.move === "up") {
-      button.disabled = button.dataset.fieldName === first;
-    } else if (button.dataset.move === "down") {
-      button.disabled = button.dataset.fieldName === last;
-    }
-  }
-}
-
-// The single reorder primitive for move buttons (±1). Returns false and
-// writes nothing when nothing moves.
-function moveFieldTo(field, targetIndex) {
-  const from = state.fieldOrder.indexOf(field);
-  if (from === -1) {
-    return false;
-  }
-  const to = Math.max(0, Math.min(state.fieldOrder.length - 1, targetIndex));
-  if (to === from) {
-    return false;
-  }
-  state.fieldOrder.splice(from, 1);
-  state.fieldOrder.splice(to, 0, field);
-  syncFieldChipOrder();
-  savePanelSettings();
-  return true;
-}
-
-function moveFieldBy(field, delta) {
-  const from = state.fieldOrder.indexOf(field);
-  return from === -1 ? false : moveFieldTo(field, from + delta);
-}
-
-// Ordinal badges: checked fields get 1..n in export order, unchecked get none.
-// The numbers — not grid geometry — carry the sequence meaning, so a wrapping
-// multi-column layout never obscures which position a field occupies.
-function getOrderBadges() {
-  const badges = [];
-  let ordinal = 0;
-  for (const input of getFieldInputs()) {
-    if (input.checked) {
-      ordinal += 1;
-      badges.push({ field: input.dataset.field, ordinal });
-    } else {
-      badges.push({ field: input.dataset.field, ordinal: 0 });
-    }
-  }
-  return badges;
-}
-
-function renderOrderBadges() {
-  const chips = new Map(getChips().map((chip) => [chip.dataset.fieldName, chip]));
-  for (const { field, ordinal } of getOrderBadges()) {
-    const chip = chips.get(field);
-    if (!chip) {
-      continue;
-    }
-    const badge = typeof chip.querySelector === "function"
-      ? chip.querySelector(".field-order-badge")
-      : null;
-    if (badge) {
-      badge.textContent = ordinal ? String(ordinal) : "";
-    }
-    chip.classList.toggle("unchecked", !ordinal);
-  }
-}
-
-function getSelectedFields() {
-  return getFieldInputs()
-    .filter((input) => input.checked)
-    .map((input) => input.dataset.field);
 }
 
 function getSelectedRequests() {
@@ -1037,11 +836,12 @@ async function copyExport(format) {
     return;
   }
 
-  let rows;
   let text;
   try {
-    rows = selected.map((request) => buildExportObject(request, fields));
-    text = format === "markdown" ? toMarkdown(rows, fields) : JSON.stringify(rows, null, 2);
+    text = serializeExport(selected, fields, format, {
+      includeSensitive: els.includeSensitiveHeaders.checked,
+      truncateBodies: els.truncateLargeBodies.checked
+    });
   } catch (error) {
     setStatus(t("msg_build_failed", error.message));
     return;
@@ -1060,7 +860,7 @@ async function copyExport(format) {
       return;
     }
   }
-  renderCopyResult(selected.length, format, byteLength, tokenCount);
+  renderCopyResult(selected.length, format === "compact" ? "Compact JSON" : format === "json" ? "JSON" : "Markdown", byteLength, tokenCount);
 }
 
 function renderCopyResult(selectedCount, format, byteLength, tokenCount) {
@@ -1091,156 +891,6 @@ function getTokenTier(tokenCount) {
   return "tier-bad";
 }
 
-function buildExportObject(request, fields, options = {}) {
-  const output = {};
-  const includeSensitive = options.includeSensitive ?? els.includeSensitiveHeaders.checked;
-  const truncateBodies = options.truncateBodies ?? (els.truncateLargeBodies ? els.truncateLargeBodies.checked : true);
-
-  function maybeTruncate(value) {
-    return truncateBodies ? truncateBody(value, MAX_EXPORT_BODY_BYTES) : value;
-  }
-
-  for (const field of fields) {
-    switch (field) {
-      case "curlRequest":
-        output.curlRequest = buildCurl(request, includeSensitive, truncateBodies);
-        break;
-      case "statusCode":
-        output.statusCode = request.statusCode;
-        break;
-      case "responseBody":
-        output.responseBody = maybeTruncate(maybeDecodeResponseBody(request));
-        break;
-      case "requestHeaders":
-        output.requestHeaders = headersToObject(filterHeaders(request.requestHeaders, includeSensitive));
-        break;
-      case "responseHeaders":
-        output.responseHeaders = headersToObject(filterHeaders(request.responseHeaders, includeSensitive));
-        break;
-      case "requestBody":
-        output.requestBody = maybeTruncate(request.requestBody || "");
-        break;
-      case "size":
-        output.size = formatBytes(request.sizeBytes);
-        output.sizeBytes = request.sizeBytes;
-        break;
-      case "time":
-        output.time = formatMs(request.timeMs);
-        output.timeMs = request.timeMs;
-        break;
-      default:
-        output[field] = request[field] ?? "";
-    }
-  }
-
-  return output;
-}
-
-function buildCurl(request, includeSensitive, truncateBodies) {
-  const parts = ["curl"];
-  parts.push(shellQuote(request.url));
-
-  if (request.method && request.method.toUpperCase() !== "GET") {
-    parts.push("-X", shellQuote(request.method.toUpperCase()));
-  }
-
-  for (const header of filterHeaders(request.requestHeaders, includeSensitive)) {
-    if (!header.name) {
-      continue;
-    }
-    parts.push("-H", shellQuote(`${header.name}: ${header.value}`));
-  }
-
-  if (request.requestBody) {
-    const body = truncateBodies ? truncateBody(request.requestBody, MAX_EXPORT_BODY_BYTES) : request.requestBody;
-    parts.push("--data-raw", shellQuote(body));
-  }
-
-  return parts.join(" ");
-}
-
-function shellQuote(value) {
-  return `'${String(value).replaceAll("'", "'\\''")}'`;
-}
-
-function filterHeaders(headers, includeSensitive) {
-  if (includeSensitive) {
-    return headers;
-  }
-  return headers.filter((header) => !SENSITIVE_HEADER_NAMES.has(header.name.toLowerCase()));
-}
-
-function headersToObject(headers) {
-  return headers.reduce((output, header) => {
-    if (!header.name) {
-      return output;
-    }
-    if (output[header.name] == null) {
-      output[header.name] = header.value;
-    } else if (Array.isArray(output[header.name])) {
-      output[header.name].push(header.value);
-    } else {
-      output[header.name] = [output[header.name], header.value];
-    }
-    return output;
-  }, {});
-}
-
-function maybeDecodeResponseBody(request) {
-  if (!request.responseBody) {
-    return "";
-  }
-
-  if (isLikelyBinaryMimeType(request.mimeType)) {
-    const bytes = NetworkExporterShared.getByteLength(request.responseBody);
-    return `[binary response: ${request.mimeType || "unknown"}, ${bytes.toLocaleString()} bytes]`;
-  }
-
-  if (request.responseEncoding !== "base64") {
-    return request.responseBody;
-  }
-
-  try {
-    const binary = atob(request.responseBody);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  } catch {
-    return "[response body could not be decoded]";
-  }
-}
-
-function toMarkdown(rows, fields) {
-  return rows.map((row, index) => {
-    const lines = [`## Request ${index + 1}`];
-    for (const field of fields) {
-      const value = row[field];
-      lines.push(`### ${field}`);
-      if (typeof value === "object" && value !== null) {
-        const jsonValue = JSON.stringify(value, null, 2);
-        const fence = getCodeFence(jsonValue);
-        lines.push(`${fence}json`);
-        lines.push(jsonValue);
-        lines.push(fence);
-      } else if (field.toLowerCase().includes("body") || field === "curlRequest") {
-        const textValue = value == null ? "" : String(value);
-        const fence = getCodeFence(textValue);
-        lines.push(fence);
-        lines.push(textValue);
-        lines.push(fence);
-      } else {
-        lines.push(value == null || value === "" ? "-" : String(value));
-      }
-    }
-    return lines.join("\n");
-  }).join("\n\n");
-}
-
-function getCodeFence(value) {
-  const runs = String(value).match(/`{3,}/g) || [];
-  const longest = runs.reduce((max, run) => Math.max(max, run.length), 2);
-  return "`".repeat(longest + 1);
-}
-
 function getDomain(url) {
   try {
     return new URL(url).hostname;
@@ -1249,29 +899,11 @@ function getDomain(url) {
   }
 }
 
-function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes < 0) {
-    return "-";
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} kB`;
-  }
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
-function formatMs(ms) {
-  if (!Number.isFinite(ms)) {
-    return "-";
-  }
-  return `${Math.round(ms)} ms`;
-}
-
 function setStatus(message) {
   els.statusMessage.textContent = message;
 }
+
+init();
 
 globalThis.attachNetworkExporterStore = attachNetworkExporterStore;
 
@@ -1290,7 +922,7 @@ globalThis.NetworkExporterInternals = {
   syncFieldChipOrder,
   getOrderBadges,
   renderOrderBadges,
-  renderFieldNames,
+  createFieldControls,
   normalizeRequest,
   getTypeGroup,
   getVisibleRequests,
@@ -1317,6 +949,7 @@ globalThis.NetworkExporterInternals = {
   matchesFilterText,
   parseExactFilter,
   matchesExactFilter,
+  serializeExport,
   buildExportObject,
   buildCurl,
   filterHeaders,

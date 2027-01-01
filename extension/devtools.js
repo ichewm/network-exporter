@@ -174,6 +174,7 @@ function createNetworkExporterCaptureStore() {
   }
 
   function notify() {
+    if (!subscribers.size) return;
     const snapshot = getSnapshot();
     for (const listener of subscribers) {
       listener(snapshot);
@@ -191,6 +192,7 @@ function createNetworkExporterCaptureStore() {
   function cloneRequest(request) {
     return {
       ...request,
+      timings: { ...request.timings },
       requestHeaders: request.requestHeaders.map((header) => ({ ...header })),
       responseHeaders: request.responseHeaders.map((header) => ({ ...header }))
     };

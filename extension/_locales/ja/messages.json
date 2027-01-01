@@ -7,7 +7,7 @@
   "pause_title": { "message": "リクエストの記録を一時停止" },
   "clear_title": { "message": "取得したリクエストを消去" },
   "filter_title": { "message": "フィルターを表示" },
-  "filter_placeholder": { "message": "URL、名前、メソッド、ステータス、ドメイン、タイプで絞り込み" },
+  "filter_placeholder": {"message": "絞り込み… 例 method:post"},
   "preserve_log": { "message": "ログを保持" },
   "invert": { "message": "反転" },
   "exclude_extensions": { "message": "拡張機能を除外" },
@@ -49,7 +49,7 @@
   "tab_headers": { "message": "ヘッダー" },
   "tab_payload": { "message": "ペイロード" },
   "tab_response": { "message": "レスポンス" },
-  "tab_meta": { "message": "メタ" },
+  "tab_meta": {"message": "メタデータ"},
   "detail_none": { "message": "リクエストが選択されていません" },
   "detail_hint": { "message": "リクエスト行をクリックして詳細を表示します。" },
 
@@ -63,9 +63,9 @@
   "field_move_up": { "message": "前へ移動" },
   "field_move_down": { "message": "後ろへ移動" },
   "include_sensitive": { "message": "機密ヘッダーを含める" },
-  "truncate_bodies": { "message": "大きな本体を切り詰め (256 kB)" },
-  "copy_json": { "message": "選択を JSON でコピー" },
-  "copy_markdown": { "message": "選択を Markdown でコピー" },
+  "truncate_bodies": {"message": "本文制限 · 軽量 8 KiB / 通常 256 KiB"},
+  "copy_json": {"message": "JSON をコピー"},
+  "copy_markdown": {"message": "Markdown をコピー"},
 
   "msg_open_in_devtools": { "message": "リクエストを取得するには Chrome DevTools 内でこのパネルを開いてください。" },
   "msg_api_unavailable": { "message": "このコンテキストでは DevTools ネットワーク API を利用できません。" },
@@ -99,5 +99,13 @@
   "detail_no_response": { "message": "レスポンス本体が取得されていません。" },
 
   "chip_errors": { "message": "エラー" },
-  "chip_failed": { "message": "失敗" }
+  "chip_failed": { "message": "失敗" },
+  "copy_compact": {"message": "軽量 JSON をコピー"},
+  "compact_hint": {"message": "JSON を埋め込み、空欄を省略。制限時は本文ごとに 8 KiB"},
+  "privacy_hint": {"message": "共有前に URL と本文の機密情報をご確認ください。"},
+  "close_detail": {"message": "詳細を閉じる"},
+  "empty_title": {"message": "リクエストを待っています"},
+  "empty_hint": {"message": "ページを再読み込みするか、操作してください。"},
+  "empty_filter": {"message": "一致するリクエストがありません"},
+  "detail_query": {"message": "クエリ パラメータ"}
 }

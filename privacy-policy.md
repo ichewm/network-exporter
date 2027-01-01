@@ -1,12 +1,12 @@
 # Network Exporter Privacy Policy
 
-Last updated: 2026-06-09
+Last updated 2027-01-01
 
 Network Exporter is a Chrome DevTools extension for inspecting network requests and copying selected request data as JSON or Markdown.
 
 ## Data Processed By The Extension
 
-When Chrome DevTools is open and the Network Exporter panel is used, the extension can display network request data made available by Chrome DevTools, including:
+Capture starts when Chrome DevTools opens, even before you select the Network Exporter tab. The extension can display the following data made available by DevTools.
 
 - Request URLs
 - HTTP methods and status codes
@@ -29,11 +29,15 @@ Network Exporter uses network request data only to provide its user-facing DevTo
 
 Network Exporter does not collect, sell, transmit, or share your network request data with the developer or any third party.
 
-The extension does not use remote servers, analytics, telemetry, advertising, or tracking. Data remains local to your browser session unless you explicitly copy it to your clipboard and paste it elsewhere.
+The extension does not use remote servers, analytics, telemetry, advertising, or tracking. Requests are held in memory for the DevTools session. Copying an export writes it to your system clipboard. The extension does not send exports to AI services.
+
+## Local preferences
+
+The extension saves preferences such as filter text, field order, preserve log and layout in localStorage. These can survive browser restarts. Avoid entering secrets in the filter. Clear the filter to remove the saved search text. Captured requests, selections, recording state and the sensitive-header opt-in are not saved as preferences.
 
 ## Sensitive Headers
 
-Sensitive headers such as `Authorization`, `Cookie`, and `Set-Cookie` are excluded from exports by default. You can opt in to include sensitive headers when you explicitly need them.
+Sensitive headers such as `Authorization`, `Cookie`, and `Set-Cookie` are excluded from exports by default. You can opt in for the current session. The filter applies to exports including cURL. The inspection view can display these headers. URLs, query parameters, bodies and unrecognized headers can still contain sensitive data. Review exports before sharing.
 
 ## Permissions
 
@@ -47,4 +51,4 @@ Network Exporter's use of information received from Chrome APIs adheres to the C
 
 ## Contact
 
-Use the support contact or project homepage listed on the Chrome Web Store item page.
+Use the [project issue tracker](https://github.com/ichewm/network-exporter/issues). Omit private request data and credentials.

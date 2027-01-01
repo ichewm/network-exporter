@@ -7,7 +7,7 @@
   "pause_title": { "message": "Mettre en pause l'enregistrement des requêtes" },
   "clear_title": { "message": "Effacer les requêtes capturées" },
   "filter_title": { "message": "Afficher les filtres" },
-  "filter_placeholder": { "message": "Filtrer par URL, nom, méthode, statut, domaine ou type" },
+  "filter_placeholder": {"message": "Filtrer… ex. method:post"},
   "preserve_log": { "message": "Conserver le journal" },
   "invert": { "message": "Inverser" },
   "exclude_extensions": { "message": "Exclure les extensions" },
@@ -49,7 +49,7 @@
   "tab_headers": { "message": "En-têtes" },
   "tab_payload": { "message": "Payload" },
   "tab_response": { "message": "Réponse" },
-  "tab_meta": { "message": "Méta" },
+  "tab_meta": {"message": "Métadonnées"},
   "detail_none": { "message": "Aucune requête sélectionnée" },
   "detail_hint": { "message": "Cliquez sur une ligne de requête pour l'inspecter." },
 
@@ -63,9 +63,9 @@
   "field_move_up": { "message": "Déplacer avant" },
   "field_move_down": { "message": "Déplacer après" },
   "include_sensitive": { "message": "Inclure les en-têtes sensibles" },
-  "truncate_bodies": { "message": "Tronquer les corps volumineux (256 ko)" },
-  "copy_json": { "message": "Copier la sélection en JSON" },
-  "copy_markdown": { "message": "Copier la sélection en Markdown" },
+  "truncate_bodies": {"message": "Limite · compact 8 Kio / sinon 256 Kio"},
+  "copy_json": {"message": "Copier JSON"},
+  "copy_markdown": {"message": "Copier Markdown"},
 
   "msg_open_in_devtools": { "message": "Ouvrez ce panneau dans Chrome DevTools pour capturer les requêtes." },
   "msg_api_unavailable": { "message": "API réseau DevTools indisponible dans ce contexte." },
@@ -99,5 +99,13 @@
   "detail_no_response": { "message": "Aucun corps de réponse capturé." },
 
   "chip_errors": { "message": "Erreurs" },
-  "chip_failed": { "message": "Échoué" }
+  "chip_failed": { "message": "Échoué" },
+  "copy_compact": {"message": "Copier le JSON compact"},
+  "compact_hint": {"message": "Intégrer le JSON, omettre les champs vides et limiter chaque corps à 8 Kio si activé"},
+  "privacy_hint": {"message": "Vérifiez les URL et les contenus avant le partage."},
+  "close_detail": {"message": "Fermer les détails"},
+  "empty_title": {"message": "En attente de requêtes"},
+  "empty_hint": {"message": "Rechargez la page ou interagissez avec elle."},
+  "empty_filter": {"message": "Aucune requête correspondante"},
+  "detail_query": {"message": "Paramètres de requête"}
 }
