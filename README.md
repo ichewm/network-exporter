@@ -52,7 +52,7 @@ A compact export with duration selected can look like this.
 [{"request":{"method":"GET","url":"https://api.example.com/settings"},"response":{"statusCode":403,"body":{"error":"Access denied"}},"metadata":{"timeMs":42}}]
 ```
 
-**Compact JSON** on the main branch automatically packs matching arrays into tables when this reduces UTF-8 bytes. In the v0.8.0 download, enable **Pack arrays as tables** to use this feature. Arrays with at least four records sharing the same ordered keys can become `{"columns":[...],"rows":[...]}`. Each row has one value per column. The adjacent `bodyTables` key lists JSON Pointers relative to the body, e.g. `["/items"]` for a nested list or `[""]` for the entire body. The conversion is skipped if it would change numeric literals, lose duplicate keys, exceed the limit or increase the byte count.
+**Compact JSON** automatically packs matching arrays into tables when the result takes fewer UTF-8 bytes, including the table metadata. Arrays with at least four records sharing the same ordered keys can become `{"columns":[...],"rows":[...]}`. Each row has one value per column. The adjacent `bodyTables` key lists JSON Pointers relative to the body, e.g. `["/items"]` for a nested list or `[""]` for the entire body. The conversion is skipped if it would change numeric literals, lose duplicate keys, exceed the limit or increase the byte count.
 
 Copy feedback compares UTF-8 bytes to regular JSON using the same fields. [Reproduce the token benchmarks](CONTRIBUTING.md#measure-token-usage). Truncation is reported separately.
 

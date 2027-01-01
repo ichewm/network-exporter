@@ -46,7 +46,7 @@
 [{"request":{"method":"GET","url":"https://api.example.com/settings"},"response":{"statusCode":403,"body":{"error":"Access denied"}},"metadata":{"timeMs":42}}]
 ```
 
-**自动压缩数组**　主分支在复制精简 JSON 时会自动判断转为表格能否节省 UTF-8 字节。已发布的 v0.8.0 需要手动勾选「数组转表格」。当至少 4 条记录的字段和顺序完全一致时，可用 `{"columns":[...],"rows":[...]}` 只写一次列名。每行按列顺序保存值。同级 `bodyTables` 记录相对正文的 JSON Pointer 路径，例如 `["/items"]` 表示正文的 items 数组，`[""]` 表示整个正文。可能丢失数字精度、覆盖重复键、超出大小上限或无法节省字节时，会保留原结构。
+**自动压缩数组**　复制精简 JSON 时，扩展会自动尝试将结构一致的数组转为表格。只有算上表格元数据后仍能节省 UTF-8 字节，才会采用表格。当至少 4 条记录的字段和顺序完全一致时，可用 `{"columns":[...],"rows":[...]}` 只写一次列名。每行按列顺序保存值。同级 `bodyTables` 记录相对正文的 JSON Pointer 路径，例如 `["/items"]` 表示正文的 items 数组，`[""]` 表示整个正文。可能丢失数字精度、覆盖重复键、超出大小上限或无法节省字节时，会保留原结构。
 
 复制后显示相对同字段普通 JSON 的 UTF-8 字节节省比例。[查看 token 测试方式](CONTRIBUTING.md#measure-token-usage)。截断时会在正文末尾标记。关闭截断后仍受单段正文 5 MiB 捕获上限约束。二进制响应只显示摘要。Chrome 可能没有保留早期请求的正文。面板上的 token 数是估算值。
 
